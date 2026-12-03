@@ -65,6 +65,33 @@ class Repository {
     return (mask: rows.first['mask'] as String, balancePaise: rows.first['b'] as int);
   }
 
+  /// Shops whose payments have no category yet, newest first, one row per
+  /// shop, so the user is asked once per shop rather than once per payment.
+  Future<List<ShopToReview>> shopsToReview({int limit = 50}) async {
+    final rows = await db.rawQuery(
+        'SELECT merchant_key AS k, MAX(display_name) AS name, COUNT(*) AS n, '
+        'SUM(amount_paise) AS total, MAX(ts) AS last, MAX(id) AS last_id FROM transactions '
+        "WHERE category_source IN ('pending', 'unknown') AND is_self_transfer = 0 "
+        "AND merchant_key != '' GROUP BY merchant_key ORDER BY last DESC LIMIT ?",
+        [limit]);
+    return rows.map(ShopToReview.fromRow).toList();
+  }
+
+  /// Uncategorised payments with no shop name at all; these are asked one by one.
+  Future<List<Txn>> unnamedToReview({int limit = 20}) async {
+    final rows = await db.query('transactions',
+        where: "category_source IN ('pending', 'unknown') AND is_self_transfer = 0 "
+            "AND merchant_key = ''",
+        orderBy: 'ts DESC',
+        limit: limit);
+    return rows.map(Txn.fromRow).toList();
+  }
+
+  Future<Txn?> txnById(int id) async {
+    final rows = await db.query('transactions', where: 'id = ?', whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : Txn.fromRow(rows.first);
+  }
+
   Future<Txn?> lastInserted() async {
     final rows = await db.query('transactions', orderBy: 'id DESC', limit: 1);
     return rows.isEmpty ? null : Txn.fromRow(rows.first);

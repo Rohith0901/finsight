@@ -458,9 +458,9 @@
    "p2a": false,
    "p2m": false,
    "expected": {
-    "kind": "person",
-    "key": "person:0dcd1b13b7",
-    "category": null,
+    "kind": "known",
+    "key": "blue_tokai",
+    "category": "food",
     "card_bill": false
    }
   },
@@ -469,9 +469,9 @@
    "p2a": false,
    "p2m": true,
    "expected": {
-    "kind": "merchant",
-    "key": "blue tokai",
-    "category": null,
+    "kind": "known",
+    "key": "blue_tokai",
+    "category": "food",
     "card_bill": false
    }
   },

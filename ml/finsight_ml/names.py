@@ -86,6 +86,29 @@ def strip_legal_suffixes(n: str) -> str:
     return n
 
 
+def keyword_category(name: str) -> str | None:
+    """Category guessed from the words of a shop's name (merchants.json
+    keyword_categories): a whole word scores 2; a list word of 5+ letters inside
+    a joined-up word, or a 4-letter one at the end of a longer word, scores 1.
+    Highest score wins; ties go to the category listed first."""
+    n = strip_legal_suffixes(normalize(name))
+    tokens = n.split()
+    if not tokens:
+        return None
+    best, best_score = None, 0
+    for category, words in rules()["keyword_categories"].items():
+        score = 0
+        for w in words:
+            if w in tokens:
+                score += 2
+            elif any((len(w) >= 5 and w in t) or (len(w) == 4 and len(t) > 6 and t.endswith(w))
+                     for t in tokens):
+                score += 1
+        if score > best_score:
+            best, best_score = category, score
+    return best
+
+
 def _looks_like_person(tokens: list[str]) -> bool:
     cfg = rules()["names"]
     business = set(cfg["business_words"])

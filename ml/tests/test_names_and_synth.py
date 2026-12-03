@@ -5,8 +5,22 @@ import json
 from finsight_ml import synth
 from finsight_ml.baseline import predict as baseline
 from finsight_ml.hints import hints_from_body
-from finsight_ml.names import is_card_bill_name, resolve
+from finsight_ml.names import is_card_bill_name, keyword_category, resolve
 from finsight_ml.paths import FIXTURES
+
+
+def test_keyword_category_cases_match():
+    data = json.loads((FIXTURES / "keyword_category_cases.json").read_text(encoding="utf-8"))
+    for case in data["cases"]:
+        assert keyword_category(case["name"]) == case["expected"], case
+
+
+def test_every_keyword_is_a_business_word():
+    # Otherwise "Balaji Sweets" could be read as a person's name.
+    from finsight_ml.names import rules
+    business = set(rules()["names"]["business_words"])
+    for words in rules()["keyword_categories"].values():
+        assert set(words) <= business
 
 
 def test_merchant_name_cases_match():

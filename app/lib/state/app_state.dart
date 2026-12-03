@@ -40,6 +40,12 @@ class AppState extends ChangeNotifier {
   final ApiClient Function(ServerConfig) _clientFactory;
 
   List<Txn> transactions = [];
+  List<ShopToReview> shopsToReview = [];
+  List<Txn> unnamedToReview = [];
+
+  /// How many things wait for the user's category: shops, plus payments
+  /// that have no shop name.
+  int get toReviewCount => shopsToReview.length + unnamedToReview.length;
   Map<String, dynamic>? insights;
   DateTime? insightsAt;
   String? status; // one-line message for the UI
@@ -91,6 +97,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> _reload() async {
     transactions = await repo.recent();
+    shopsToReview = await repo.shopsToReview();
+    unnamedToReview = await repo.unnamedToReview();
     smsBalancePaise = await repo.knownBalance();
     notifyListeners();
   }
@@ -326,6 +334,14 @@ class AppState extends ChangeNotifier {
   // ------------------------------------------------------------ edits
 
   Future<void> correct(Txn t, String category) async {
+    await repo.correct(t, category);
+    await _reload();
+  }
+
+  /// Sets the category for every payment to this shop, past and future.
+  Future<void> categorizeShop(ShopToReview shop, String category) async {
+    final t = await repo.txnById(shop.lastTxnId);
+    if (t == null) return;
     await repo.correct(t, category);
     await _reload();
   }

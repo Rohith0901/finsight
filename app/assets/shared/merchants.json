@@ -1099,8 +1099,1084 @@
       "aliases": [
         "nobroker"
       ]
+    },
+    {
+      "id": "wow_momo",
+      "name": "Wow! Momo",
+      "category": "food",
+      "aliases": [
+        "wow momo",
+        "wowmomo"
+      ]
+    },
+    {
+      "id": "third_wave",
+      "name": "Third Wave Coffee",
+      "category": "food",
+      "aliases": [
+        "third wave coffee",
+        "thirdwave"
+      ]
+    },
+    {
+      "id": "blue_tokai",
+      "name": "Blue Tokai",
+      "category": "food",
+      "aliases": [
+        "blue tokai",
+        "bluetokai"
+      ]
+    },
+    {
+      "id": "chai_point",
+      "name": "Chai Point",
+      "category": "food",
+      "aliases": [
+        "chai point",
+        "chaipoint"
+      ]
+    },
+    {
+      "id": "baskin_robbins",
+      "name": "Baskin Robbins",
+      "category": "food",
+      "aliases": [
+        "baskin robbins",
+        "baskinrobbins"
+      ]
+    },
+    {
+      "id": "naturals_ice_cream",
+      "name": "Naturals Ice Cream",
+      "category": "food",
+      "aliases": [
+        "naturals ice cream"
+      ]
+    },
+    {
+      "id": "paradise_biryani",
+      "name": "Paradise Biryani",
+      "category": "food",
+      "aliases": [
+        "paradise biryani",
+        "paradise food court"
+      ]
+    },
+    {
+      "id": "meghana_foods",
+      "name": "Meghana Foods",
+      "category": "food",
+      "aliases": [
+        "meghana foods",
+        "meghanafoods"
+      ]
+    },
+    {
+      "id": "a2b",
+      "name": "Adyar Ananda Bhavan",
+      "category": "food",
+      "aliases": [
+        "adyar ananda bhavan",
+        "a2b"
+      ]
+    },
+    {
+      "id": "saravana_bhavan",
+      "name": "Saravana Bhavan",
+      "category": "food",
+      "aliases": [
+        "saravana bhavan",
+        "saravanabhavan"
+      ]
+    },
+    {
+      "id": "theobroma",
+      "name": "Theobroma",
+      "category": "food",
+      "aliases": [
+        "theobroma"
+      ]
+    },
+    {
+      "id": "tim_hortons",
+      "name": "Tim Hortons",
+      "category": "food",
+      "aliases": [
+        "tim hortons",
+        "timhortons"
+      ]
+    },
+    {
+      "id": "taco_bell",
+      "name": "Taco Bell",
+      "category": "food",
+      "aliases": [
+        "taco bell",
+        "tacobell"
+      ]
+    },
+    {
+      "id": "bikanervala",
+      "name": "Bikanervala",
+      "category": "food",
+      "aliases": [
+        "bikanervala",
+        "bikano"
+      ]
+    },
+    {
+      "id": "sagar_ratna",
+      "name": "Sagar Ratna",
+      "category": "food",
+      "aliases": [
+        "sagar ratna",
+        "sagarratna"
+      ]
+    },
+    {
+      "id": "krispy_kreme",
+      "name": "Krispy Kreme",
+      "category": "food",
+      "aliases": [
+        "krispy kreme",
+        "krispykreme"
+      ]
+    },
+    {
+      "id": "magicpin",
+      "name": "magicpin",
+      "category": "food",
+      "aliases": [
+        "magicpin"
+      ]
+    },
+    {
+      "id": "goibibo",
+      "name": "Goibibo",
+      "category": "transport",
+      "aliases": [
+        "goibibo"
+      ]
+    },
+    {
+      "id": "cleartrip",
+      "name": "Cleartrip",
+      "category": "transport",
+      "aliases": [
+        "cleartrip"
+      ]
+    },
+    {
+      "id": "easemytrip",
+      "name": "EaseMyTrip",
+      "category": "transport",
+      "aliases": [
+        "easemytrip",
+        "ease my trip"
+      ]
+    },
+    {
+      "id": "ixigo",
+      "name": "ixigo",
+      "category": "transport",
+      "aliases": [
+        "ixigo"
+      ]
+    },
+    {
+      "id": "akasa_air",
+      "name": "Akasa Air",
+      "category": "transport",
+      "aliases": [
+        "akasa air",
+        "akasaair",
+        "snv aviation"
+      ]
+    },
+    {
+      "id": "spicejet",
+      "name": "SpiceJet",
+      "category": "transport",
+      "aliases": [
+        "spicejet",
+        "spice jet"
+      ]
+    },
+    {
+      "id": "air_india_express",
+      "name": "Air India Express",
+      "category": "transport",
+      "aliases": [
+        "air india express",
+        "airindiaexpress"
+      ]
+    },
+    {
+      "id": "blusmart",
+      "name": "BluSmart",
+      "category": "transport",
+      "aliases": [
+        "blusmart"
+      ]
+    },
+    {
+      "id": "shell",
+      "name": "Shell",
+      "category": "transport",
+      "aliases": [
+        "shell india",
+        "shell petrol",
+        "shell fuel"
+      ]
+    },
+    {
+      "id": "nayara",
+      "name": "Nayara Energy",
+      "category": "transport",
+      "aliases": [
+        "nayara",
+        "nayara energy"
+      ]
+    },
+    {
+      "id": "hyderabad_metro",
+      "name": "Hyderabad Metro",
+      "category": "transport",
+      "aliases": [
+        "hyderabad metro",
+        "l&t metro rail",
+        "hmrl"
+      ]
+    },
+    {
+      "id": "kochi_metro",
+      "name": "Kochi Metro",
+      "category": "transport",
+      "aliases": [
+        "kochi metro",
+        "kmrl"
+      ]
+    },
+    {
+      "id": "ksrtc",
+      "name": "KSRTC",
+      "category": "transport",
+      "aliases": [
+        "ksrtc"
+      ]
+    },
+    {
+      "id": "tsrtc",
+      "name": "TGSRTC",
+      "category": "transport",
+      "aliases": [
+        "tsrtc",
+        "tgsrtc"
+      ]
+    },
+    {
+      "id": "apsrtc",
+      "name": "APSRTC",
+      "category": "transport",
+      "aliases": [
+        "apsrtc"
+      ]
+    },
+    {
+      "id": "msrtc",
+      "name": "MSRTC",
+      "category": "transport",
+      "aliases": [
+        "msrtc"
+      ]
+    },
+    {
+      "id": "tnstc",
+      "name": "TNSTC",
+      "category": "transport",
+      "aliases": [
+        "tnstc"
+      ]
+    },
+    {
+      "id": "abhibus",
+      "name": "AbhiBus",
+      "category": "transport",
+      "aliases": [
+        "abhibus"
+      ]
+    },
+    {
+      "id": "zoomcar",
+      "name": "Zoomcar",
+      "category": "transport",
+      "aliases": [
+        "zoomcar"
+      ]
+    },
+    {
+      "id": "oyo",
+      "name": "OYO",
+      "category": "transport",
+      "aliases": [
+        "oyo rooms",
+        "oyo hotels",
+        "oravel"
+      ]
+    },
+    {
+      "id": "airbnb",
+      "name": "Airbnb",
+      "category": "transport",
+      "aliases": [
+        "airbnb"
+      ]
+    },
+    {
+      "id": "agoda",
+      "name": "Agoda",
+      "category": "transport",
+      "aliases": [
+        "agoda"
+      ]
+    },
+    {
+      "id": "booking_com",
+      "name": "Booking.com",
+      "category": "transport",
+      "aliases": [
+        "booking com",
+        "bookingcom"
+      ]
+    },
+    {
+      "id": "wellness_forever",
+      "name": "Wellness Forever",
+      "category": "health",
+      "aliases": [
+        "wellness forever",
+        "wellnessforever"
+      ]
+    },
+    {
+      "id": "frank_ross",
+      "name": "Frank Ross",
+      "category": "health",
+      "aliases": [
+        "frank ross",
+        "frankross"
+      ]
+    },
+    {
+      "id": "truemeds",
+      "name": "Truemeds",
+      "category": "health",
+      "aliases": [
+        "truemeds"
+      ]
+    },
+    {
+      "id": "metropolis",
+      "name": "Metropolis",
+      "category": "health",
+      "aliases": [
+        "metropolis healthcare",
+        "metropolis"
+      ]
+    },
+    {
+      "id": "redcliffe",
+      "name": "Redcliffe Labs",
+      "category": "health",
+      "aliases": [
+        "redcliffe"
+      ]
+    },
+    {
+      "id": "healthians",
+      "name": "Healthians",
+      "category": "health",
+      "aliases": [
+        "healthians"
+      ]
+    },
+    {
+      "id": "manipal_hospitals",
+      "name": "Manipal Hospitals",
+      "category": "health",
+      "aliases": [
+        "manipal hospital"
+      ]
+    },
+    {
+      "id": "fortis",
+      "name": "Fortis",
+      "category": "health",
+      "aliases": [
+        "fortis"
+      ]
+    },
+    {
+      "id": "max_healthcare",
+      "name": "Max Healthcare",
+      "category": "health",
+      "aliases": [
+        "max healthcare",
+        "max hospital"
+      ]
+    },
+    {
+      "id": "narayana_health",
+      "name": "Narayana Health",
+      "category": "health",
+      "aliases": [
+        "narayana health",
+        "narayana hrudayalaya"
+      ]
+    },
+    {
+      "id": "aster",
+      "name": "Aster",
+      "category": "health",
+      "aliases": [
+        "aster dm",
+        "aster pharmacy",
+        "aster hospital"
+      ]
+    },
+    {
+      "id": "pristyn_care",
+      "name": "Pristyn Care",
+      "category": "health",
+      "aliases": [
+        "pristyn"
+      ]
+    },
+    {
+      "id": "district",
+      "name": "District",
+      "category": "entertainment",
+      "aliases": [
+        "district by zomato",
+        "paytm insider",
+        "insider in"
+      ]
+    },
+    {
+      "id": "cinepolis",
+      "name": "Cinepolis",
+      "category": "entertainment",
+      "aliases": [
+        "cinepolis"
+      ]
+    },
+    {
+      "id": "miraj_cinemas",
+      "name": "Miraj Cinemas",
+      "category": "entertainment",
+      "aliases": [
+        "miraj cinemas"
+      ]
+    },
+    {
+      "id": "timezone",
+      "name": "Timezone",
+      "category": "entertainment",
+      "aliases": [
+        "timezone"
+      ]
+    },
+    {
+      "id": "imagicaa",
+      "name": "Imagicaa",
+      "category": "entertainment",
+      "aliases": [
+        "imagicaa",
+        "imagica"
+      ]
+    },
+    {
+      "id": "ticketnew",
+      "name": "TicketNew",
+      "category": "entertainment",
+      "aliases": [
+        "ticketnew"
+      ]
+    },
+    {
+      "id": "mpl",
+      "name": "MPL",
+      "category": "entertainment",
+      "aliases": [
+        "mobile premier league",
+        "galactus funware"
+      ]
+    },
+    {
+      "id": "winzo",
+      "name": "WinZO",
+      "category": "entertainment",
+      "aliases": [
+        "winzo"
+      ]
+    },
+    {
+      "id": "zupee",
+      "name": "Zupee",
+      "category": "entertainment",
+      "aliases": [
+        "zupee"
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "ChatGPT",
+      "category": "subscriptions",
+      "aliases": [
+        "openai",
+        "chatgpt"
+      ]
+    },
+    {
+      "id": "anthropic",
+      "name": "Claude",
+      "category": "subscriptions",
+      "aliases": [
+        "anthropic",
+        "claude ai"
+      ]
+    },
+    {
+      "id": "canva",
+      "name": "Canva",
+      "category": "subscriptions",
+      "aliases": [
+        "canva pty",
+        "canva com"
+      ]
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "category": "subscriptions",
+      "aliases": [
+        "notion labs"
+      ]
+    },
+    {
+      "id": "apple_music",
+      "name": "Apple Music",
+      "category": "subscriptions",
+      "aliases": [
+        "apple music"
+      ]
+    },
+    {
+      "id": "dunzo",
+      "name": "Dunzo",
+      "category": "groceries",
+      "aliases": [
+        "dunzo"
+      ]
+    },
+    {
+      "id": "licious",
+      "name": "Licious",
+      "category": "groceries",
+      "aliases": [
+        "licious",
+        "delightful gourmet"
+      ]
+    },
+    {
+      "id": "freshtohome",
+      "name": "FreshToHome",
+      "category": "groceries",
+      "aliases": [
+        "freshtohome",
+        "fresh to home"
+      ]
+    },
+    {
+      "id": "star_bazaar",
+      "name": "Star Bazaar",
+      "category": "groceries",
+      "aliases": [
+        "star bazaar",
+        "starbazaar",
+        "trent hypermarket"
+      ]
+    },
+    {
+      "id": "amazon_fresh",
+      "name": "Amazon Fresh",
+      "category": "groceries",
+      "aliases": [
+        "amazon fresh"
+      ]
+    },
+    {
+      "id": "nilgiris",
+      "name": "Nilgiris",
+      "category": "groceries",
+      "aliases": [
+        "nilgiris"
+      ]
+    },
+    {
+      "id": "vishal_mega_mart",
+      "name": "Vishal Mega Mart",
+      "category": "groceries",
+      "aliases": [
+        "vishal mega mart",
+        "vishalmegamart"
+      ]
+    },
+    {
+      "id": "shoppers_stop",
+      "name": "Shoppers Stop",
+      "category": "shopping",
+      "aliases": [
+        "shoppers stop",
+        "shoppersstop"
+      ]
+    },
+    {
+      "id": "lifestyle",
+      "name": "Lifestyle",
+      "category": "shopping",
+      "aliases": [
+        "lifestyle stores",
+        "lifestyle international"
+      ]
+    },
+    {
+      "id": "max_fashion",
+      "name": "Max Fashion",
+      "category": "shopping",
+      "aliases": [
+        "max fashion",
+        "maxfashion"
+      ]
+    },
+    {
+      "id": "pantaloons",
+      "name": "Pantaloons",
+      "category": "shopping",
+      "aliases": [
+        "pantaloons"
+      ]
+    },
+    {
+      "id": "trends",
+      "name": "Reliance Trends",
+      "category": "shopping",
+      "aliases": [
+        "reliance trends"
+      ]
+    },
+    {
+      "id": "bewakoof",
+      "name": "Bewakoof",
+      "category": "shopping",
+      "aliases": [
+        "bewakoof"
+      ]
+    },
+    {
+      "id": "puma",
+      "name": "Puma",
+      "category": "shopping",
+      "aliases": [
+        "puma sports",
+        "puma india"
+      ]
+    },
+    {
+      "id": "nike",
+      "name": "Nike",
+      "category": "shopping",
+      "aliases": [
+        "nike india"
+      ]
+    },
+    {
+      "id": "adidas",
+      "name": "Adidas",
+      "category": "shopping",
+      "aliases": [
+        "adidas"
+      ]
+    },
+    {
+      "id": "bata",
+      "name": "Bata",
+      "category": "shopping",
+      "aliases": [
+        "bata india"
+      ]
+    },
+    {
+      "id": "boat",
+      "name": "boAt",
+      "category": "shopping",
+      "aliases": [
+        "boat lifestyle",
+        "imagine marketing"
+      ]
+    },
+    {
+      "id": "vijay_sales",
+      "name": "Vijay Sales",
+      "category": "shopping",
+      "aliases": [
+        "vijay sales",
+        "vijaysales"
+      ]
+    },
+    {
+      "id": "poorvika",
+      "name": "Poorvika",
+      "category": "shopping",
+      "aliases": [
+        "poorvika"
+      ]
+    },
+    {
+      "id": "sangeetha",
+      "name": "Sangeetha Mobiles",
+      "category": "shopping",
+      "aliases": [
+        "sangeetha mobiles"
+      ]
+    },
+    {
+      "id": "purplle",
+      "name": "Purplle",
+      "category": "shopping",
+      "aliases": [
+        "purplle"
+      ]
+    },
+    {
+      "id": "mamaearth",
+      "name": "Mamaearth",
+      "category": "shopping",
+      "aliases": [
+        "mamaearth",
+        "honasa"
+      ]
+    },
+    {
+      "id": "pepperfry",
+      "name": "Pepperfry",
+      "category": "shopping",
+      "aliases": [
+        "pepperfry"
+      ]
+    },
+    {
+      "id": "urban_company",
+      "name": "Urban Company",
+      "category": "other",
+      "aliases": [
+        "urban company",
+        "urbanclap",
+        "urbancompany"
+      ]
+    },
+    {
+      "id": "torrent_power",
+      "name": "Torrent Power",
+      "category": "utilities",
+      "aliases": [
+        "torrent power"
+      ]
+    },
+    {
+      "id": "cesc",
+      "name": "CESC",
+      "category": "utilities",
+      "aliases": [
+        "cesc"
+      ]
+    },
+    {
+      "id": "uppcl",
+      "name": "UPPCL",
+      "category": "utilities",
+      "aliases": [
+        "uppcl"
+      ]
+    },
+    {
+      "id": "wbsedcl",
+      "name": "WBSEDCL",
+      "category": "utilities",
+      "aliases": [
+        "wbsedcl"
+      ]
+    },
+    {
+      "id": "dish_tv",
+      "name": "Dish TV",
+      "category": "utilities",
+      "aliases": [
+        "dish tv",
+        "dishtv"
+      ]
+    },
+    {
+      "id": "airtel_dth",
+      "name": "Airtel Digital TV",
+      "category": "utilities",
+      "aliases": [
+        "airtel digital tv",
+        "airtel dth"
+      ]
+    },
+    {
+      "id": "byjus",
+      "name": "BYJU'S",
+      "category": "other",
+      "aliases": [
+        "byjus",
+        "think and learn"
+      ]
+    },
+    {
+      "id": "physicswallah",
+      "name": "Physics Wallah",
+      "category": "other",
+      "aliases": [
+        "physicswallah",
+        "physics wallah"
+      ]
+    },
+    {
+      "id": "vedantu",
+      "name": "Vedantu",
+      "category": "other",
+      "aliases": [
+        "vedantu"
+      ]
+    },
+    {
+      "id": "upgrad",
+      "name": "upGrad",
+      "category": "other",
+      "aliases": [
+        "upgrad"
+      ]
+    },
+    {
+      "id": "star_health",
+      "name": "Star Health",
+      "category": "other",
+      "aliases": [
+        "star health"
+      ]
+    },
+    {
+      "id": "hdfc_ergo",
+      "name": "HDFC ERGO",
+      "category": "other",
+      "aliases": [
+        "hdfc ergo"
+      ]
     }
   ],
+  "keyword_categories": {
+    "health": [
+      "medical",
+      "medicals",
+      "pharmacy",
+      "pharma",
+      "chemist",
+      "chemists",
+      "clinic",
+      "clinics",
+      "hospital",
+      "hospitals",
+      "diagnostics",
+      "diagnostic",
+      "dental",
+      "dentist",
+      "eye",
+      "care",
+      "physiotherapy",
+      "labs",
+      "pathology",
+      "nursing",
+      "homeopathy",
+      "ayurveda",
+      "ayurvedic"
+    ],
+    "food": [
+      "sweets",
+      "bakery",
+      "bakers",
+      "bakes",
+      "cakes",
+      "cafe",
+      "restaurant",
+      "restaurants",
+      "hotel",
+      "dhaba",
+      "canteen",
+      "mess",
+      "tea",
+      "coffee",
+      "juice",
+      "biryani",
+      "tiffin",
+      "tiffins",
+      "idli",
+      "dosa",
+      "chaat",
+      "momos",
+      "pizza",
+      "burger",
+      "snacks",
+      "food",
+      "foods",
+      "kitchen",
+      "bhojanalaya",
+      "caterers",
+      "catering",
+      "paan",
+      "icecream",
+      "creamery"
+    ],
+    "transport": [
+      "fuel",
+      "fuels",
+      "petrol",
+      "diesel",
+      "travels",
+      "travel",
+      "tours",
+      "auto",
+      "parking",
+      "tyres",
+      "motors",
+      "rentals",
+      "cab",
+      "cabs",
+      "taxi",
+      "metro",
+      "station",
+      "toll",
+      "fastag",
+      "bus",
+      "railway",
+      "railways",
+      "airways",
+      "airlines",
+      "automobiles",
+      "garage"
+    ],
+    "entertainment": [
+      "cinemas",
+      "cinema",
+      "multiplex",
+      "theatre",
+      "theatres",
+      "gaming",
+      "games",
+      "bowling",
+      "amusement",
+      "club",
+      "arena",
+      "turf"
+    ],
+    "groceries": [
+      "kirana",
+      "provision",
+      "provisions",
+      "general",
+      "supermarket",
+      "mart",
+      "dairy",
+      "milk",
+      "vegetables",
+      "vegetable",
+      "fruits",
+      "fresh",
+      "grocery",
+      "groceries",
+      "needs",
+      "departmental",
+      "bazaar",
+      "bazar"
+    ],
+    "shopping": [
+      "garments",
+      "garment",
+      "textiles",
+      "textile",
+      "footwear",
+      "footwears",
+      "shoes",
+      "electronics",
+      "mobiles",
+      "fashion",
+      "fashions",
+      "collections",
+      "stationery",
+      "stationers",
+      "books",
+      "depot",
+      "gift",
+      "gifts",
+      "opticals",
+      "optical",
+      "handloom",
+      "decor",
+      "hardware",
+      "boutique",
+      "jewellers",
+      "jewellery",
+      "apparels",
+      "watches",
+      "furniture",
+      "appliances"
+    ],
+    "utilities": [
+      "electricity",
+      "power",
+      "water",
+      "gas",
+      "broadband",
+      "fibernet",
+      "internet",
+      "recharge",
+      "cable",
+      "dth",
+      "telecom"
+    ],
+    "other": [
+      "academy",
+      "coaching",
+      "institute",
+      "insurance",
+      "xerox",
+      "tailors",
+      "laundry",
+      "salon",
+      "parlour",
+      "beauty",
+      "school",
+      "college",
+      "tuition",
+      "classes",
+      "university",
+      "fees",
+      "spa",
+      "barber"
+    ]
+  },
+  "keyword_rule": "For a shop the app doesn't know: each word of its name that is in a category's list scores 2; a list word of 5+ letters found inside a joined-up word (SRIBALAJISWEETS) scores 1, and a 4-letter one at the end of a longer word (SMARTCAFE) scores 1. The highest score wins; ties go to the category listed first.",
   "card_bill_aliases": [
     "cred",
     "cred club",
@@ -1137,14 +2213,25 @@
       "academy",
       "agencies",
       "agency",
+      "airlines",
+      "airways",
+      "amusement",
+      "apparels",
+      "appliances",
       "arena",
       "associates",
       "association",
       "authority",
+      "auto",
+      "automobiles",
+      "ayurveda",
+      "ayurvedic",
       "bakers",
       "bakery",
+      "bakes",
       "bank",
       "bar",
+      "barber",
       "bazaar",
       "bazar",
       "beauty",
@@ -1154,10 +2241,20 @@
       "board",
       "book",
       "books",
+      "boutique",
+      "bowling",
       "broadband",
+      "burger",
+      "bus",
+      "cab",
+      "cable",
+      "cabs",
       "cafe",
+      "cakes",
       "canteen",
       "care",
+      "caterers",
+      "catering",
       "center",
       "centre",
       "chaat",
@@ -1166,7 +2263,9 @@
       "church",
       "cinema",
       "cinemas",
+      "classes",
       "clinic",
+      "clinics",
       "club",
       "coaching",
       "coffee",
@@ -1178,30 +2277,49 @@
       "corporation",
       "council",
       "court",
+      "creamery",
       "dairy",
       "decor",
+      "dental",
+      "dentist",
       "department",
+      "departmental",
       "depot",
       "dept",
       "dhaba",
+      "diagnostic",
       "diagnostics",
+      "diesel",
+      "dosa",
+      "dth",
+      "electricity",
       "electronics",
       "emporium",
       "enterprise",
       "enterprises",
       "exports",
+      "eye",
       "fashion",
+      "fashions",
+      "fastag",
       "federation",
+      "fees",
+      "fibernet",
       "finance",
       "food",
       "foods",
       "footwear",
+      "footwears",
       "foundation",
       "fresh",
       "fruits",
       "fuel",
       "fuels",
+      "furniture",
+      "games",
       "gaming",
+      "garage",
+      "garment",
       "garments",
       "gas",
       "general",
@@ -1209,16 +2327,24 @@
       "gifts",
       "government",
       "govt",
+      "groceries",
+      "grocery",
       "handloom",
       "hardware",
+      "homeopathy",
       "hospital",
+      "hospitals",
       "hotel",
       "hotels",
       "house",
+      "icecream",
       "idli",
       "industries",
       "institute",
       "insurance",
+      "internet",
+      "jewellers",
+      "jewellery",
       "juice",
       "kirana",
       "kitchen",
@@ -1230,6 +2356,7 @@
       "medical",
       "medicals",
       "mess",
+      "metro",
       "milk",
       "mobiles",
       "momos",
@@ -1238,16 +2365,21 @@
       "multiplex",
       "municipal",
       "nagar",
+      "needs",
       "network",
+      "nursing",
       "office",
       "optical",
       "opticals",
+      "paan",
       "panchayat",
       "parking",
       "parlour",
+      "pathology",
       "pay",
       "payments",
       "petrol",
+      "pharma",
       "pharmacy",
       "physiotherapy",
       "pizza",
@@ -1261,21 +2393,27 @@
       "pub",
       "railway",
       "railways",
+      "recharge",
       "rentals",
       "restaurant",
+      "restaurants",
       "retail",
       "salon",
       "school",
       "service",
       "services",
       "shawarma",
+      "shoes",
       "shop",
       "shoppe",
+      "snacks",
       "society",
       "solutions",
+      "spa",
       "stall",
       "stand",
       "station",
+      "stationers",
       "stationery",
       "store",
       "stores",
@@ -1285,21 +2423,31 @@
       "sweets",
       "systems",
       "tailors",
+      "taxi",
       "tea",
       "tech",
       "technologies",
+      "telecom",
       "temple",
+      "textile",
       "textiles",
+      "theatre",
+      "theatres",
       "tiffin",
+      "tiffins",
+      "toll",
       "tours",
       "traders",
       "trading",
+      "travel",
       "travels",
       "trust",
+      "tuition",
       "turf",
       "tyres",
       "union",
       "university",
+      "vegetable",
       "vegetables",
       "watch",
       "watches",

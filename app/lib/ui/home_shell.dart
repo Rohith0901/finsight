@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import 'ask_screen.dart';
 import 'overview_screen.dart';
 import 'recurring_screen.dart';
+import 'review_screen.dart';
 import 'settings_screen.dart';
 import 'transactions_screen.dart';
 
@@ -18,6 +19,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _tab = 0;
+  int _reviewSeen = 0; // how many shops to review the user has been told about
   static const _titles = ['FinSight', 'Transactions', 'Recurring', 'Ask', 'Settings'];
 
   @override
@@ -46,6 +48,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final toReview = state.toReviewCount;
+    if (toReview > _reviewSeen) {
+      // New shops arrived: say so once, with a shortcut to the review list.
+      final fresh = toReview - _reviewSeen;
+      _reviewSeen = toReview;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('$fresh new ${fresh == 1 ? 'shop needs' : 'shops need'} a category'),
+          action: SnackBarAction(label: 'Review', onPressed: () => openReview(context)),
+        ));
+      });
+    } else if (toReview < _reviewSeen) {
+      _reviewSeen = toReview;
+    }
     final pages = [
       const OverviewScreen(),
       const TransactionsScreen(),
@@ -73,12 +90,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Spending'),
-          NavigationDestination(icon: Icon(Icons.autorenew), label: 'Recurring'),
-          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Ask'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Settings'),
+        destinations: [
+          const NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'),
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: toReview > 0,
+              label: Text('$toReview'),
+              child: const Icon(Icons.receipt_long_outlined),
+            ),
+            label: 'Spending',
+          ),
+          const NavigationDestination(icon: Icon(Icons.autorenew), label: 'Recurring'),
+          const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Ask'),
+          const NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Settings'),
         ],
       ),
     );

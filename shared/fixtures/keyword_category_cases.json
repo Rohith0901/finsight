@@ -1,0 +1,141 @@
+{
+ "note": "Checked by hand. names.py keyword_category and normalizer.dart keywordCategory must give these.",
+ "cases": [
+  {
+   "name": "Sri Balaji Sweets",
+   "expected": "food"
+  },
+  {
+   "name": "SRIBALAJISWEETS",
+   "expected": "food"
+  },
+  {
+   "name": "Smart Cafe",
+   "expected": "food"
+  },
+  {
+   "name": "SMARTCAFE",
+   "expected": "food"
+  },
+  {
+   "name": "New Annapurna Medical and General Stores",
+   "expected": "health"
+  },
+  {
+   "name": "Ganesh Medicals",
+   "expected": "health"
+  },
+  {
+   "name": "Apollo Clinic",
+   "expected": "health"
+  },
+  {
+   "name": "Royal Tours And Travels",
+   "expected": "transport"
+  },
+  {
+   "name": "Maruti Petrol Pump",
+   "expected": "transport"
+  },
+  {
+   "name": "City Parking",
+   "expected": "transport"
+  },
+  {
+   "name": "Murugan Cinemas",
+   "expected": "entertainment"
+  },
+  {
+   "name": "Star Gaming Zone",
+   "expected": "entertainment"
+  },
+  {
+   "name": "Kaveri Kirana Store",
+   "expected": "groceries"
+  },
+  {
+   "name": "Fresh Mart",
+   "expected": "groceries"
+  },
+  {
+   "name": "Green Vegetables",
+   "expected": "groceries"
+  },
+  {
+   "name": "National Stationery",
+   "expected": "shopping"
+  },
+  {
+   "name": "Golden Opticals",
+   "expected": "shopping"
+  },
+  {
+   "name": "Vijaya Electronics",
+   "expected": "shopping"
+  },
+  {
+   "name": "Modern Tailors",
+   "expected": "other"
+  },
+  {
+   "name": "Sai Coaching Centre",
+   "expected": "other"
+  },
+  {
+   "name": "Om Xerox",
+   "expected": "other"
+  },
+  {
+   "name": "Sri Balaji Enterprises",
+   "expected": null
+  },
+  {
+   "name": "Gupta Traders",
+   "expected": null
+  },
+  {
+   "name": "Hotel Annapurna",
+   "expected": "food"
+  },
+  {
+   "name": "Biryani House",
+   "expected": "food"
+  },
+  {
+   "name": "Durga Tiffin Centre",
+   "expected": "food"
+  },
+  {
+   "name": "Kamakshi Dental Care",
+   "expected": "health"
+  },
+  {
+   "name": "Ganga Fuel Station",
+   "expected": "transport"
+  },
+  {
+   "name": "balajistores",
+   "expected": null
+  },
+  {
+   "name": "J Jothimani",
+   "expected": null
+  },
+  {
+   "name": "",
+   "expected": null
+  },
+  {
+   "name": "Facebook",
+   "expected": null
+  },
+  {
+   "name": "Station Road Bakery",
+   "expected": "food"
+  },
+  {
+   "name": "Shree Diagnostics Pvt Ltd",
+   "expected": "health"
+  }
+ ]
+}

@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../core/money.dart';
 import '../data/models.dart';
 import '../state/app_state.dart';
+import 'category_picker.dart';
+import 'review_screen.dart';
 import 'theme.dart';
 
 class TransactionsScreen extends StatelessWidget {
@@ -26,7 +28,9 @@ class TransactionsScreen extends StatelessWidget {
         ),
       );
     }
-    final items = <Widget>[];
+    final items = <Widget>[
+      const Padding(padding: EdgeInsets.fromLTRB(12, 8, 12, 0), child: ReviewBanner()),
+    ];
     DateTime? day;
     for (final t in txns) {
       final d = DateTime(t.ts.year, t.ts.month, t.ts.day);
@@ -54,13 +58,16 @@ class TransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.read<AppState>();
     final scheme = Theme.of(context).colorScheme;
-    final category = txn.categorySource == 'pending' ? null : txn.categoryId;
-    final label = txn.categorySource == 'pending'
-        ? 'Waiting for a category'
+    final needsPick = txn.categorySource == 'pending' || txn.categorySource == 'unknown';
+    final category = needsPick ? null : txn.categoryId;
+    final label = needsPick
+        ? 'Tap to choose a category'
         : state.rules.categoryName(category) +
-            (txn.categorySource == 'model' && txn.confidence != null
-                ? ' · ${(txn.confidence! * 100).round()}% sure'
-                : '');
+            switch (txn.categorySource) {
+              'model' when txn.confidence != null => ' · ${(txn.confidence! * 100).round()}% sure',
+              'keyword' => ' · from the shop\'s name',
+              _ => '',
+            };
     final amount = '${txn.isDebit ? '-' : '+'}${rupees(txn.amountPaise, decimals: true)}';
     return ListTile(
       leading: CircleAvatar(
@@ -107,18 +114,21 @@ class _CategorySheet extends StatelessWidget {
             style: t.bodySmall,
           ),
           const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final c in state.rules.categories)
-              ChoiceChip(
-                avatar: Icon(iconFor(c.id), size: 18, color: colorFor(c.id)),
-                label: Text(c.name),
-                selected: txn.categoryId == c.id,
-                onSelected: (_) async {
-                  await state.correct(txn, c.id);
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-              ),
-          ]),
+          CategoryPicker(
+            rules: state.rules,
+            selected: txn.categoryId,
+            onPick: (c) async {
+              final messenger = ScaffoldMessenger.of(context);
+              final navigator = Navigator.of(context);
+              await state.correct(txn, c);
+              navigator.pop();
+              messenger.showSnackBar(SnackBar(
+                content: Text(txn.merchantKey.isEmpty
+                    ? 'Saved as ${state.rules.categoryName(c)}.'
+                    : '${txn.displayName} → ${state.rules.categoryName(c)}. Future payments too.'),
+              ));
+            },
+          ),
         ]),
       ),
     );

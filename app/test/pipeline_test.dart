@@ -40,7 +40,7 @@ void main() {
     expect(rows.first.keys, isNot(contains('body')));
   });
 
-  test('rules categorise known merchants and people; others wait for the model', () async {
+  test('rules categorise known merchants, people and shops whose name says what they sell', () async {
     final at = DateTime(2026, 9, 12, 10);
     await pipeline.ingest(SmsMessage('VM-HDFCBK',
         'Money Sent! Rs 485.00 from HDFC Bank A/c **1234 to SWIGGY on 12-09-26. UPI Ref No 512345678901. Not you? Call 18000000000', at));
@@ -52,7 +52,41 @@ void main() {
     expect(byName['Swiggy']!.categoryId, 'food');
     expect(byName['Rahul Sharma']!.categoryId, 'transfers');
     expect(byName['Rahul Sharma']!.merchantNorm, startsWith('person:'));
-    expect(byName['Sri Balaji Sweets']!.categorySource, 'pending');
+    expect(byName['Sri Balaji Sweets']!.categoryId, 'food');
+    expect(byName['Sri Balaji Sweets']!.categorySource, 'keyword');
+  });
+
+  test('a shop with no telling name is asked about once, then remembered', () async {
+    final at = DateTime(2026, 9, 14, 10);
+    Future<void> pay(String to, String ref, int minute) => pipeline.ingest(SmsMessage('VM-HDFCBK',
+        'Money Sent! Rs 120.00 from HDFC Bank A/c **1234 to $to on 14-09-26. UPI Ref No $ref. Not you?',
+        at.add(Duration(minutes: minute))));
+    await pay('SRI BALAJI ENTERPRISES', '512345678921', 0);
+    await pay('SRI BALAJI ENTERPRISES', '512345678922', 5);
+    await pay('q987654321@ybl', '512345678923', 10);
+
+    // Two shops to ask about, not three payments.
+    var shops = await repo.shopsToReview();
+    expect(shops.map((s) => s.title).toSet(), {'Sri Balaji Enterprises', 'QR q987654321@ybl'});
+    final balaji = shops.firstWhere((s) => s.name == 'Sri Balaji Enterprises');
+    expect(balaji.count, 2);
+    expect(balaji.totalPaise, 24000);
+
+    // One answer covers both earlier payments...
+    final t = await repo.txnById(balaji.lastTxnId);
+    await repo.correct(t!, 'groceries');
+    final all = await repo.recent();
+    expect(all.where((x) => x.displayName == 'Sri Balaji Enterprises').map((x) => x.categoryId).toSet(),
+        {'groceries'});
+    shops = await repo.shopsToReview();
+    expect(shops.map((s) => s.title), ['QR q987654321@ybl']);
+
+    // ...and the next payment to the same shop is categorised without asking.
+    await pay('SRI BALAJI ENTERPRISES', '512345678924', 20);
+    final latest = (await repo.recent()).first;
+    expect(latest.categoryId, 'groceries');
+    expect(latest.categorySource, 'override');
+    expect((await repo.shopsToReview()).length, 1);
   });
 
   test('a correction applies to the merchant\'s other payments and to new ones', () async {

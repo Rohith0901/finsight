@@ -79,3 +79,36 @@ class Txn {
         'is_refund': isRefund,
       };
 }
+
+/// A shop whose payments still have no category. The user is asked once per
+/// shop; the answer is saved for its merchant key and used from then on.
+class ShopToReview {
+  ShopToReview({
+    required this.merchantKey,
+    required this.name,
+    required this.count,
+    required this.totalPaise,
+    required this.last,
+    required this.lastTxnId,
+  });
+
+  factory ShopToReview.fromRow(Map<String, Object?> r) => ShopToReview(
+        merchantKey: r['k'] as String,
+        name: (r['name'] as String?) ?? '',
+        count: r['n'] as int,
+        totalPaise: r['total'] as int,
+        last: DateTime.fromMillisecondsSinceEpoch(r['last'] as int),
+        lastTxnId: r['last_id'] as int,
+      );
+
+  final String merchantKey;
+  final String name;
+  final int count;
+  final int totalPaise;
+  final DateTime last;
+  final int lastTxnId;
+
+  /// Anonymous QR payments share the label "UPI merchant"; the handle tells
+  /// them apart on the user's own screen.
+  String get title => merchantKey.startsWith('vpa:') ? 'QR ${merchantKey.substring(4)}' : name;
+}

@@ -2,7 +2,9 @@
 //
 // Category resolution order (ADR-006): self transfer, then the user's override
 // for this merchant, then rules (people are Transfers, known brands map to
-// their category, salary is Income), and only then the backend model.
+// their category, a shop's name words like "sweets" or "medicals" suggest one,
+// salary is Income), and only then the backend model. Whatever is still
+// unplaced is put to the user once per shop (Repository.shopsToReview).
 
 import 'dart:convert';
 
@@ -102,6 +104,10 @@ class IngestionPipeline {
     } else if (name.kind == 'known') {
       category = name.category;
       categorySource = 'rule';
+    } else if (name.kind == 'merchant' &&
+        (p.direction == 'debit' || p.isRefund) &&
+        (category = normalizer.keywordCategory(name.key)) != null) {
+      categorySource = 'keyword';
     } else if (p.direction == 'credit' &&
         (p.hints.contains('salary') || p.hints.contains('interest') ||
             p.hints.contains('cashback'))) {

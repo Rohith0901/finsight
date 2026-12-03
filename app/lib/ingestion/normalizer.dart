@@ -126,6 +126,34 @@ class Normalizer {
       tokens.single.length >= rules.singleTokenPersonMinLength &&
       !rules.businessWords.any((w) => w.length >= 4 && tokens.single.contains(w));
 
+  /// Category guessed from the words of a shop's name (merchants.json
+  /// keyword_categories): a whole word scores 2; a list word of 5+ letters
+  /// inside a joined-up word, or a 4-letter one at the end of a longer word,
+  /// scores 1. Highest score wins; ties go to the category listed first.
+  String? keywordCategory(String name) {
+    final n = stripLegalSuffixes(normalizeText(name));
+    if (n.isEmpty) return null;
+    final tokens = n.split(' ');
+    String? best;
+    var bestScore = 0;
+    for (final (category, words) in rules.keywordCategories) {
+      var score = 0;
+      for (final w in words) {
+        if (tokens.contains(w)) {
+          score += 2;
+        } else if (tokens.any((t) =>
+            (w.length >= 5 && t.contains(w)) || (w.length == 4 && t.length > 6 && t.endsWith(w)))) {
+          score += 1;
+        }
+      }
+      if (score > bestScore) {
+        best = category;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
+
   String personKey(String name) {
     final digest = Hmac(sha256, utf8.encode(salt)).convert(utf8.encode(normalizeText(name)));
     return 'person:${digest.toString().substring(0, 10)}';

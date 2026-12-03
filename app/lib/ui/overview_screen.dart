@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/money.dart';
 import '../state/app_state.dart';
+import 'review_screen.dart';
 import 'theme.dart';
 
 class OverviewScreen extends StatelessWidget {
@@ -20,6 +21,7 @@ class OverviewScreen extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: state.refresh,
       child: ListView(padding: const EdgeInsets.all(16), children: [
+        const ReviewBanner(),
         if (i == null)
           Card(
             child: Padding(

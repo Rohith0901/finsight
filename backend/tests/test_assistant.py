@@ -53,7 +53,7 @@ def test_category_questions():
     # 19 days of ₹300 a day.
     assert "₹5,700" in r.answer
     r = ask("How much did I spend on health?")
-    assert r.answer.startswith("You haven't spent anything on Health")
+    assert r.answer.startswith("You haven't spent anything on Medical")
 
 
 def test_templates_without_a_model():

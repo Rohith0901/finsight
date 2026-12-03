@@ -1,6 +1,6 @@
 # ADR-006: Category resolution order and correction loop
 
-Status: Accepted (revised 2026-10-01)
+Status: Accepted (revised 2026-10-01, 2026-12-03)
 Date: 2026-09-30 · Deciders: the team
 
 ## Context
@@ -17,12 +17,20 @@ Every transaction is resolved in this order, on the phone
    person, or no one), become Transfers and are excluded from spending.
 2. **Your override** for this merchant key (or for the raw UPI handle, for
    anonymous QR payments, so one correction labels a tea stall's QR for good).
-3. **Rules.** People are Transfers; known brands (`shared/merchants.json`, 124
+3. **Rules.** People are Transfers; known brands (`shared/merchants.json`, 227
    merchants) map to their category; credits hinted as salary, interest or
    cashback are Income.
-4. **The model** (`POST /v1/classify`), only for rows still pending. It abstains
-   below its threshold (0.3 for named merchants; stricter for anonymous
-   handles), and the row shows as Unknown until you pick a category.
+4. **The shop's name.** For a shop the app doesn't know, words in its name
+   suggest the category: *sweets, cafe, biryani* → Food; *medicals, pharmacy,
+   clinic* → Medical; *travels, petrol, parking* → Travel; *kirana,
+   supermarket* → Groceries (`keyword_categories`, with the scoring rule next
+   to it). Works offline; shown as "from the shop's name".
+5. **The model** (`POST /v1/classify`), only for rows still pending and only
+   when the server is connected. It abstains below its threshold.
+6. **The user, once per shop.** Whatever is still unplaced is grouped by shop
+   (merchant key) and shown as "N new shops need a category" on Overview and
+   Spending, with a badge on the Spending tab. One tap saves the category for
+   that shop.
 
 A correction writes the override at once, recategorises that merchant's other
 transactions, and is logged in `corrections` for the masked export. Retraining

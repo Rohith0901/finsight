@@ -19,6 +19,15 @@ void main() {
     }
   });
 
+  // Same cases as ml/tests: both sides guess a shop's category from its name the same way.
+  test('guesses a shop\'s category from the words in its name', () {
+    final data = jsonDecode(sharedFile('fixtures/keyword_category_cases.json')) as Map<String, dynamic>;
+    final n = Normalizer(loadRules(), 'test');
+    for (final c in (data['cases'] as List).cast<Map<String, dynamic>>()) {
+      expect(n.keywordCategory(c['name'] as String), c['expected'], reason: c['name'] as String);
+    }
+  });
+
   test('pseudonyms are stable per phone and differ between phones', () {
     final rules = loadRules();
     final a = Normalizer(rules, 'salt-a');

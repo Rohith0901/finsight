@@ -3,22 +3,22 @@
   "model_version": "v1",
   "users": 60,
   "classifier_synthetic": {
-    "rows": 9634,
-    "model_macro_f1": 0.6698,
-    "model_accuracy": 0.8381,
-    "baseline_macro_f1": 0.7146,
-    "baseline_accuracy": 0.5215,
-    "baseline_coverage": 0.5289,
-    "coverage_at_threshold": 0.7084,
-    "answered_accuracy": 0.9783,
+    "rows": 9458,
+    "model_macro_f1": 0.6663,
+    "model_accuracy": 0.8581,
+    "baseline_macro_f1": 0.7352,
+    "baseline_accuracy": 0.5505,
+    "baseline_coverage": 0.5586,
+    "coverage_at_threshold": 0.8177,
+    "answered_accuracy": 0.9558,
     "per_class_f1": {
-      "entertainment": 0.7632,
-      "food": 0.9317,
-      "groceries": 0.7456,
-      "health": 0.4041,
-      "other": 0.3198,
-      "shopping": 0.8273,
-      "transport": 0.6967
+      "entertainment": 0.3805,
+      "food": 0.9398,
+      "groceries": 0.7435,
+      "health": 0.5198,
+      "other": 0.487,
+      "shopping": 0.833,
+      "transport": 0.7604
     },
     "confusion": {
       "labels": [
@@ -32,169 +32,169 @@
       ],
       "matrix": [
         [
-          87,
-          10,
-          0,
-          16,
-          26,
-          1,
-          1
-        ],
-        [
-          0,
-          6231,
-          25,
-          168,
-          154,
-          2,
-          85
-        ],
-        [
-          0,
-          20,
-          296,
-          23,
-          109,
-          10,
-          8
-        ],
-        [
-          0,
-          19,
+          129,
           4,
-          159,
-          52,
-          7,
-          8
+          0,
+          13,
+          19,
+          0,
+          0
         ],
         [
-          0,
+          197,
+          6236,
           10,
-          0,
-          16,
-          134,
-          8,
-          2
-        ],
-        [
-          0,
-          0,
+          87,
+          55,
           3,
-          12,
-          49,
-          230,
           1
         ],
         [
+          32,
+          20,
+          287,
+          19,
+          96,
+          13,
+          0
+        ],
+        [
+          15,
+          10,
+          4,
+          131,
+          46,
+          5,
+          0
+        ],
+        [
+          7,
+          10,
+          2,
+          6,
+          159,
+          8,
+          0
+        ],
+        [
+          8,
+          1,
+          2,
+          7,
+          40,
+          217,
+          0
+        ],
+        [
+          125,
+          401,
           0,
-          420,
+          30,
+          46,
           0,
-          144,
-          144,
-          3,
-          937
+          957
         ]
       ]
     },
-    "model_accuracy_at_baseline_coverage": 0.9951,
-    "baseline_answered_accuracy": 0.9861,
+    "model_accuracy_at_baseline_coverage": 0.993,
+    "baseline_answered_accuracy": 0.9856,
     "local_shops": {
-      "rows": 5466,
-      "model_accuracy": 0.9824,
-      "baseline_accuracy": 0.9191,
+      "rows": 5611,
+      "model_accuracy": 0.9872,
+      "baseline_accuracy": 0.928,
       "coverage_at_threshold": 0.9998,
-      "answered_accuracy": 0.9826
+      "answered_accuracy": 0.9873
     },
     "anonymous_handles": {
-      "rows": 4168,
-      "model_accuracy": 0.6488,
+      "rows": 3847,
+      "model_accuracy": 0.6699,
       "baseline_accuracy": 0.0,
-      "coverage_at_threshold": 0.3263,
-      "answered_accuracy": 0.961
+      "coverage_at_threshold": 0.5521,
+      "answered_accuracy": 0.8724
     },
-    "ece": 0.0401,
+    "ece": 0.0376,
     "folds": 5
   },
   "classifier_real": null,
   "recurring": {
-    "truth_series": 314,
+    "truth_series": 315,
     "interval_amount": {
-      "precision": 0.9904,
-      "recall": 0.9841,
-      "f1": 0.9872,
-      "predicted": 312
+      "precision": 0.9842,
+      "recall": 0.9873,
+      "f1": 0.9857,
+      "predicted": 316
     },
     "exact_monthly_baseline": {
       "precision": 1.0,
-      "recall": 0.8726,
-      "f1": 0.932,
-      "predicted": 274
+      "recall": 0.8762,
+      "f1": 0.934,
+      "predicted": 276
     }
   },
   "anomalies": {
     "log_mad_tail": {
-      "precision": 0.3654,
-      "recall": 0.4914,
-      "f1": 0.4191,
-      "tp": 57,
-      "fp": 99,
-      "fn": 59
+      "precision": 0.3618,
+      "recall": 0.4783,
+      "f1": 0.412,
+      "tp": 55,
+      "fp": 97,
+      "fn": 60
     },
     "fixed_3x_mean": {
-      "precision": 0.2535,
-      "recall": 0.7845,
-      "f1": 0.3832,
-      "tp": 91,
-      "fp": 268,
-      "fn": 25
+      "precision": 0.2249,
+      "recall": 0.7391,
+      "f1": 0.3448,
+      "tp": 85,
+      "fp": 293,
+      "fn": 30
     },
     "isolation_forest": {
-      "precision": 0.2575,
-      "recall": 0.5948,
-      "f1": 0.3594,
-      "tp": 69,
-      "fp": 199,
-      "fn": 47
+      "precision": 0.2934,
+      "recall": 0.6609,
+      "f1": 0.4064,
+      "tp": 76,
+      "fp": 183,
+      "fn": 39
     }
   },
   "forecast": {
     "points": 720,
     "mae_rupees": {
-      "run_rate": 9093,
-      "ewma": 6112,
-      "linear": 8580,
-      "auto": 6766
+      "run_rate": 9850,
+      "ewma": 6412,
+      "linear": 8980,
+      "auto": 7465
     },
     "smape_percent": {
-      "run_rate": 21.4,
-      "ewma": 15.8,
-      "linear": 23.4,
-      "auto": 17.3
+      "run_rate": 22.0,
+      "ewma": 16.6,
+      "linear": 23.9,
+      "auto": 18.9
     },
     "mae_rupees_by_cutoff_day": {
       "8": {
-        "run_rate": 14702,
-        "ewma": 8068,
-        "linear": 12189,
-        "auto": 9384
+        "run_rate": 16546,
+        "ewma": 8681,
+        "linear": 13116,
+        "auto": 10829
       },
       "15": {
-        "run_rate": 7855,
-        "ewma": 6088,
-        "linear": 8447,
-        "auto": 6588
+        "run_rate": 7930,
+        "ewma": 6163,
+        "linear": 8324,
+        "auto": 6872
       },
       "22": {
-        "run_rate": 4724,
-        "ewma": 4179,
-        "linear": 5105,
-        "auto": 4327
+        "run_rate": 5073,
+        "ewma": 4392,
+        "linear": 5499,
+        "auto": 4695
       }
     },
     "auto_chose": {
-      "ewma": 469,
-      "linear": 104,
-      "run_rate": 147
+      "ewma": 462,
+      "run_rate": 149,
+      "linear": 109
     }
   }
 }

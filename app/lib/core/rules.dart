@@ -31,6 +31,7 @@ class SharedRules {
     required this.businessPspMarkers,
     required this.personalPsps,
     required this.singleTokenPersonMinLength,
+    required this.keywordCategories,
     required this.hints,
     required this.categories,
   });
@@ -47,6 +48,9 @@ class SharedRules {
   final List<String> businessPspMarkers;
   final Set<String> personalPsps;
   final int singleTokenPersonMinLength;
+
+  /// Category -> words that suggest it in a shop's name, in tie-break order.
+  final List<(String, List<String>)> keywordCategories;
   final Map<String, RegExp> hints;
   final List<Category> categories;
 
@@ -86,6 +90,10 @@ class SharedRules {
       businessPspMarkers: strings(vpa['business_psp_markers']),
       personalPsps: strings(vpa['personal_psps']).toSet(),
       singleTokenPersonMinLength: vpa['single_token_person_min_length'] as int,
+      keywordCategories: [
+        for (final e in (m['keyword_categories'] as Map<String, dynamic>).entries)
+          (e.key, strings(e.value)),
+      ],
       hints: {
         for (final e in h.entries) e.key: RegExp(e.value as String, caseSensitive: false),
       },
