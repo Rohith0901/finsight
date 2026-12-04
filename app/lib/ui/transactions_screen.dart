@@ -45,7 +45,7 @@ class TransactionsScreen extends StatelessWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
                       const Padding(padding: EdgeInsets.fromLTRB(12, 8, 12, 0), child: ReviewBanner()),
-                      ..._datedTransactions(context, txns, state.dailyNetOutflow),
+                      ..._datedTransactions(context, txns, state.dailyTotals),
                     ],
                   ),
                 ),
@@ -54,19 +54,23 @@ class TransactionsScreen extends StatelessWidget {
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
-                      for (final month in state.monthlyNetOutflow.entries)
+                      for (final month in state.monthlyTotals.entries)
                         ListTile(
                           title: Text(monthYear(month.key)),
-                          subtitle: Text(month.value < 0 ? 'Net received' : 'Net spending'),
+                          subtitle: Text(_expenseLabel(month.value)),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(netOutflowAmount(month.value), style: text.titleMedium),
+                              Text(rupees(month.value.expenses, decimals: true), style: text.titleMedium),
                               const Icon(Icons.chevron_right),
                             ],
                           ),
                           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => _MonthDetails(month: month.key),
+                            builder: (_) => SpendingPeriod(
+                              start: month.key,
+                              end: DateTime(month.key.year, month.key.month + 1),
+                              periodLabel: monthYear(month.key),
+                            ),
                           )),
                         ),
                     ],
@@ -84,7 +88,7 @@ class TransactionsScreen extends StatelessWidget {
 Iterable<Widget> _datedTransactions(
   BuildContext context,
   List<Txn> transactions,
-  Map<DateTime, int> dailyNetOutflow,
+  Map<DateTime, ({int outflow, int expenses})> dailyTotals,
 ) sync* {
   final style = Theme.of(context).textTheme.labelLarge;
   DateTime? previousDay;
@@ -92,13 +96,19 @@ Iterable<Widget> _datedTransactions(
     final date = DateTime(txn.ts.year, txn.ts.month, txn.ts.day);
     if (date != previousDay) {
       previousDay = date;
-      final net = dailyNetOutflow[date] ?? 0;
-      final label = net < 0 ? 'Net received' : 'Net spent';
+      final totals = dailyTotals[date] ?? (outflow: 0, expenses: 0);
       yield Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Row(children: [
           Expanded(child: Text(dayMonth(date), style: style)),
-          Text('$label ${netOutflowAmount(net)}', style: style),
+          Flexible(
+            flex: 3,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('Net expenses ${rupees(totals.expenses, decimals: true)}', style: style),
+              if (totals.outflow != totals.expenses)
+                Text(_cashFlowLabel(totals.outflow), style: Theme.of(context).textTheme.bodySmall),
+            ]),
+          ),
         ]),
       );
     }
@@ -106,27 +116,42 @@ Iterable<Widget> _datedTransactions(
   }
 }
 
-class _MonthDetails extends StatefulWidget {
-  const _MonthDetails({required this.month});
-  final DateTime month;
+String _cashFlowLabel(int outflow) =>
+    '${outflow < 0 ? 'Net received' : 'Net cash outflow'} ${netOutflowAmount(outflow)}';
+
+String _expenseLabel(({int expenses, int outflow}) totals) =>
+    totals.expenses == totals.outflow ? 'Net expenses' : 'Net expenses\n${_cashFlowLabel(totals.outflow)}';
+
+class SpendingPeriod extends StatefulWidget {
+  const SpendingPeriod({
+    super.key, required this.start, required this.end, required this.periodLabel, this.category,
+  });
+  final DateTime start;
+  final DateTime end;
+  final String periodLabel;
+  final String? category;
 
   @override
-  State<_MonthDetails> createState() => _MonthDetailsState();
+  State<SpendingPeriod> createState() => _SpendingPeriodState();
 }
 
-class _MonthDetailsState extends State<_MonthDetails> {
+class _SpendingPeriodState extends State<SpendingPeriod> {
   List<Txn>? _lastReload;
   late Future<List<Txn>> _transactions;
+
+  Future<List<Txn>> _load(AppState state) =>
+      state.repo.transactionsInPeriod(widget.start, widget.end, expenseCategory: widget.category);
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     if (!identical(_lastReload, state.transactions)) {
       _lastReload = state.transactions;
-      _transactions = state.repo.transactionsInMonth(widget.month);
+      _transactions = _load(state);
     }
+    final category = widget.category;
     return Scaffold(
-      appBar: AppBar(title: Text(monthYear(widget.month))),
+      appBar: AppBar(title: Text(category == null ? widget.periodLabel : state.rules.categoryName(category))),
       body: FutureBuilder<List<Txn>>(
         future: _transactions,
         builder: (context, snapshot) {
@@ -134,7 +159,7 @@ class _MonthDetailsState extends State<_MonthDetails> {
             return Center(
               child: TextButton(
                 onPressed: () => setState(() {
-                  _transactions = state.repo.transactionsInMonth(widget.month);
+                  _transactions = _load(state);
                 }),
                 child: const Text('Retry loading transactions'),
               ),
@@ -142,13 +167,38 @@ class _MonthDetailsState extends State<_MonthDetails> {
           }
           final transactions = snapshot.data;
           if (transactions == null) return const Center(child: CircularProgressIndicator());
-          if (transactions.isEmpty) return const Center(child: Text('No transactions this month.'));
+          if (transactions.isEmpty) return const Center(child: Text('No matching transactions.'));
+          final totals = <DateTime, ({int outflow, int expenses})>{};
+          if (category != null) {
+            for (final txn in transactions) {
+              final date = DateTime(txn.ts.year, txn.ts.month, txn.ts.day);
+              final amount = (totals[date]?.expenses ?? 0) + txn.netSpendPaise;
+              totals[date] = (outflow: amount, expenses: amount);
+            }
+          }
           final items = [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: _MonthlyCategoryChart(transactions: transactions),
+              child: category == null
+                  ? _MonthlyCategoryChart(
+                      transactions: transactions,
+                      onCategoryTap: (id) => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => SpendingPeriod(
+                          start: widget.start, end: widget.end, periodLabel: widget.periodLabel, category: id,
+                        ),
+                      )),
+                    )
+                  : Card(
+                      child: ListTile(
+                        title: Text(widget.periodLabel),
+                        subtitle: const Text('Net expenses'),
+                        trailing: Text(rupees(
+                          transactions.fold(0, (sum, txn) => sum + txn.netSpendPaise), decimals: true,
+                        )),
+                      ),
+                    ),
             ),
-            ..._datedTransactions(context, transactions, state.dailyNetOutflow),
+            ..._datedTransactions(context, transactions, category == null ? state.dailyTotals : totals),
           ];
           return ListView.builder(
             itemCount: items.length,
@@ -161,8 +211,9 @@ class _MonthDetailsState extends State<_MonthDetails> {
 }
 
 class _MonthlyCategoryChart extends StatelessWidget {
-  const _MonthlyCategoryChart({required this.transactions});
+  const _MonthlyCategoryChart({required this.transactions, required this.onCategoryTap});
   final List<Txn> transactions;
+  final ValueChanged<String> onCategoryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -175,8 +226,9 @@ class _MonthlyCategoryChart extends StatelessWidget {
       final category = txn.categoryId ?? 'unknown';
       totals.update(category, (total) => total + delta, ifAbsent: () => delta);
     }
-    final slices = totals.entries.where((entry) => entry.value > 0).toList()
+    final categories = totals.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
+    final slices = categories.where((entry) => entry.value > 0).toList();
     final total = slices.fold(0, (sum, entry) => sum + entry.value);
     return Card(
       child: Padding(
@@ -185,6 +237,8 @@ class _MonthlyCategoryChart extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Net spending by category', style: theme.textTheme.titleMedium),
+            Text(rupees(totals.values.fold(0, (sum, value) => sum + value), decimals: true),
+                style: theme.textTheme.titleLarge),
             const SizedBox(height: 12),
             if (slices.isEmpty)
               const Text('No category has positive net spending this month.')
@@ -196,18 +250,16 @@ class _MonthlyCategoryChart extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              for (final slice in slices)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(children: [
-                    Icon(Icons.circle, size: 12, color: colorFor(slice.key)),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(rules.categoryName(slice.key))),
-                    const SizedBox(width: 8),
-                    Text(rupees(slice.value, decimals: true)),
-                  ]),
-                ),
             ],
+            for (final entry in categories)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: Icon(Icons.circle, size: 12, color: colorFor(entry.key)),
+                title: Text(rules.categoryName(entry.key)),
+                trailing: Text(rupees(entry.value, decimals: true)),
+                onTap: () => onCategoryTap(entry.key),
+              ),
           ],
         ),
       ),

@@ -41,12 +41,38 @@ void main() {
 
     expect(state.transactions, hasLength(300));
     expect(state.transactions.any((txn) => txn.payeeLabel == 'Unidentified user'), isTrue);
-    expect(state.dailyNetOutflow, {october: -20100, september: 4200});
-    expect(state.monthlyNetOutflow, {DateTime(2026, 10): -20100, DateTime(2026, 9): 4200});
-    final octoberTransactions = await repo.transactionsInMonth(october);
+    expect(state.dailyTotals, {
+      october: (outflow: -20100, expenses: 29900),
+      september: (outflow: 4200, expenses: 4200),
+    });
+    expect(state.monthlyTotals, {
+      DateTime(2026, 10): (outflow: -20100, expenses: 29900),
+      DateTime(2026, 9): (outflow: 4200, expenses: 4200),
+    });
+    final octoberTransactions = await repo.transactionsInPeriod(DateTime(2026, 10), DateTime(2026, 11));
     expect(octoberTransactions, hasLength(304));
     expect(octoberTransactions.every((txn) => txn.ts.month == 10), isTrue);
-    expect(await repo.transactionsInMonth(september), hasLength(1));
+    expect(await repo.transactionsInPeriod(DateTime(2026, 9), DateTime(2026, 10)), hasLength(1));
+    await repo.db.insert('transactions', {
+      ...base,
+      'fingerprint': 'prior-year',
+      'ts': DateTime(2025, 12, 31, 23, 59).millisecondsSinceEpoch,
+      'amount_paise': 50000,
+    });
+    await repo.db.insert('transactions', {
+      ...base,
+      'fingerprint': 'first-of-year',
+      'ts': DateTime(2026).millisecondsSinceEpoch,
+      'amount_paise': 100,
+    });
+    expect(await repo.spendingByCategory(DateTime(2026), DateTime(2026, 10, 16)), [
+      {'category': 'food', 'spent_paise': 34200},
+    ]);
+    final foodExpenses = await repo.transactionsInPeriod(
+      DateTime(2026), DateTime(2026, 10, 16), expenseCategory: 'food',
+    );
+    expect(foodExpenses, hasLength(304));
+    expect(foodExpenses.fold(0, (sum, txn) => sum + txn.netSpendPaise), 34200);
   });
 
   test('a test message is recorded like a real SMS and the balance drops by the amount', () async {

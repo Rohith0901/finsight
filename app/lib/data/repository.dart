@@ -8,6 +8,9 @@ import 'package:sqflite_common/sqlite_api.dart';
 import 'models.dart';
 
 class Repository {
+  static const _expenseDelta =
+      "CASE WHEN is_self_transfer = 1 THEN 0 WHEN direction = 'debit' THEN amount_paise "
+      "WHEN direction = 'credit' AND is_refund = 1 THEN -amount_paise ELSE 0 END";
   Repository(this.db);
   final Database db;
   final _rng = Random.secure();
@@ -141,16 +144,29 @@ class Repository {
     return rows.map(Txn.fromRow).toList();
   }
 
+  Future<List<Map<String, Object?>>> spendingByCategory(DateTime from, DateTime until) => db.rawQuery(
+    "SELECT COALESCE(category_id, 'unknown') AS category, "
+    'SUM($_expenseDelta) AS spent_paise '
+    "FROM transactions WHERE is_self_transfer = 0 AND (direction = 'debit' OR is_refund = 1) "
+    'AND ts >= ? AND ts < ? GROUP BY category ORDER BY spent_paise DESC, category',
+    [from.millisecondsSinceEpoch, until.millisecondsSinceEpoch],
+  );
+
   /// Debits minus credits for each day in the full transaction history.
-  Future<Map<DateTime, int>> dailyNetOutflow() async {
+  Future<Map<DateTime, ({int outflow, int expenses})>> dailyTotals() async {
     final rows = await db.rawQuery(
       "SELECT date(ts / 1000, 'unixepoch', 'localtime') AS day, "
       "SUM(CASE WHEN is_self_transfer = 1 THEN 0 WHEN direction = 'debit' THEN amount_paise "
-      "WHEN direction = 'credit' THEN -amount_paise ELSE 0 END) AS net_outflow "
+      "WHEN direction = 'credit' THEN -amount_paise ELSE 0 END) AS net_outflow, "
+      'SUM($_expenseDelta) AS expenses '
       'FROM transactions GROUP BY day ORDER BY day DESC',
     );
     return {
-      for (final row in rows) DateTime.parse(row['day'] as String): row['net_outflow'] as int,
+      for (final row in rows)
+        DateTime.parse(row['day'] as String): (
+          outflow: row['net_outflow'] as int,
+          expenses: row['expenses'] as int,
+        ),
     };
   }
 
@@ -160,12 +176,12 @@ class Repository {
     return rows.map(Txn.fromRow).toList();
   }
 
-  Future<List<Txn>> transactionsInMonth(DateTime month) async {
-    final start = DateTime(month.year, month.month);
-    final end = DateTime(month.year, month.month + 1);
+  Future<List<Txn>> transactionsInPeriod(DateTime start, DateTime end, {String? expenseCategory}) async {
     final rows = await db.query('transactions',
-        where: 'ts >= ? AND ts < ?',
-        whereArgs: [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
+        where: expenseCategory == null
+            ? 'ts >= ? AND ts < ?'
+            : "ts >= ? AND ts < ? AND COALESCE(category_id, 'unknown') = ? AND ($_expenseDelta) != 0",
+        whereArgs: [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch, ?expenseCategory],
         orderBy: 'ts DESC, id DESC');
     return rows.map(Txn.fromRow).toList();
   }

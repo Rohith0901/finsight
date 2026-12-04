@@ -13,6 +13,8 @@ import 'services/masked_export.dart';
 import 'state/app_state.dart';
 import 'ui/consent_screen.dart';
 import 'ui/home_shell.dart';
+import 'ui/launch_intro.dart';
+import 'ui/name_screen.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -54,12 +56,42 @@ class FinSightApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final consented = context.select<AppState, bool>((s) => s.consented);
     return MaterialApp(
       title: 'FinSight',
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
-      home: consented ? HomeShell(onExport: onExport) : const ConsentScreen(),
+      home: _LaunchGate(onExport: onExport),
+    );
+  }
+}
+
+class _LaunchGate extends StatefulWidget {
+  const _LaunchGate({this.onExport});
+  final Future<String> Function()? onExport;
+
+  @override
+  State<_LaunchGate> createState() => _LaunchGateState();
+}
+
+class _LaunchGateState extends State<_LaunchGate> {
+  bool _showIntro = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSwitcher(
+      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 300),
+      child: _showIntro
+          ? LaunchIntro(
+              key: const ValueKey('launch'),
+              onComplete: () => setState(() => _showIntro = false),
+            )
+          : state.userName.isEmpty
+              ? const NameScreen()
+              : state.consented
+                  ? HomeShell(onExport: widget.onExport)
+                  : const ConsentScreen(),
     );
   }
 }

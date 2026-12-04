@@ -40,10 +40,11 @@ class AppState extends ChangeNotifier {
   final ApiClient Function(ServerConfig) _clientFactory;
 
   List<Txn> transactions = [];
-  Map<DateTime, int> dailyNetOutflow = {};
-  Map<DateTime, int> monthlyNetOutflow = {};
-  int monthlySpendPaise = 0;
-  List<Map<String, dynamic>> monthlySpendByCategory = [];
+  Map<DateTime, ({int outflow, int expenses})> dailyTotals = {};
+  Map<DateTime, ({int outflow, int expenses})> monthlyTotals = {};
+  late DateTime annualStart;
+  late DateTime annualEnd;
+  List<Map<String, Object?>> annualSpendingByCategory = [];
   List<ShopToReview> shopsToReview = [];
   List<Txn> unnamedToReview = [];
 
@@ -55,6 +56,7 @@ class AppState extends ChangeNotifier {
   String? status; // one-line message for the UI
   bool busy = false;
   bool consented = false;
+  String userName = '';
   bool hasSmsPermission = false;
   ServerConfig server = const ServerConfig(baseUrl: '', token: '', fingerprint: '');
   int? manualBalancePaise;
@@ -82,6 +84,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> load() async {
     consented = await repo.setting('consent_ts') != null;
+    userName = (await repo.setting('user_name') ?? '').trim();
     server = ServerConfig(
       baseUrl: await repo.setting('server_url') ?? '',
       token: await repo.setting('server_token') ?? '',
@@ -101,29 +104,24 @@ class AppState extends ChangeNotifier {
 
   Future<void> _reload() async {
     transactions = await repo.recent();
-    dailyNetOutflow = await repo.dailyNetOutflow();
-    final months = <DateTime, int>{};
-    for (final entry in dailyNetOutflow.entries) {
+    dailyTotals = await repo.dailyTotals();
+    final months = <DateTime, ({int outflow, int expenses})>{};
+    for (final entry in dailyTotals.entries) {
       final month = DateTime(entry.key.year, entry.key.month);
-      months.update(month, (total) => total + entry.value, ifAbsent: () => entry.value);
+      months.update(
+        month,
+        (total) => (
+          outflow: total.outflow + entry.value.outflow,
+          expenses: total.expenses + entry.value.expenses,
+        ),
+        ifAbsent: () => entry.value,
+      );
     }
-    monthlyNetOutflow = months;
+    monthlyTotals = months;
     final now = DateTime.now();
-    final tomorrow = DateTime(now.year, now.month, now.day + 1);
-    final monthly = await repo.since(DateTime(now.year, now.month));
-    final byCategory = <String, int>{};
-    for (final txn in monthly) {
-      if (!txn.ts.isBefore(tomorrow) || txn.netSpendPaise == 0) continue;
-      final delta = txn.netSpendPaise;
-      final category = txn.categoryId ?? 'unknown';
-      byCategory.update(category, (total) => total + delta, ifAbsent: () => delta);
-    }
-    monthlySpendPaise = byCategory.values.fold(0, (total, amount) => total + amount);
-    final ranked = byCategory.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    monthlySpendByCategory = [
-      for (final entry in ranked) {'category': entry.key, 'spent_paise': entry.value},
-    ];
+    annualStart = DateTime(now.year);
+    annualEnd = DateTime(now.year, now.month, now.day + 1);
+    annualSpendingByCategory = await repo.spendingByCategory(annualStart, annualEnd);
     shopsToReview = await repo.shopsToReview();
     unnamedToReview = await repo.unnamedToReview();
     smsBalancePaise = await repo.knownBalance();
@@ -148,6 +146,14 @@ class AppState extends ChangeNotifier {
   }
 
   // ------------------------------------------------------------ consent, SMS
+
+  Future<void> saveUserName(String value) async {
+    final name = value.trim();
+    if (name.isEmpty) return;
+    await repo.setSetting('user_name', name);
+    userName = name;
+    notifyListeners();
+  }
 
   Future<void> giveConsent() async {
     await repo.setSetting('consent_ts', DateTime.now().toIso8601String());
@@ -414,6 +420,7 @@ class AppState extends ChangeNotifier {
     insightsAt = null;
     chat.clear();
     consented = false;
+    userName = '';
     status = 'All FinSight data on this phone was deleted';
     await _reload();
   }
