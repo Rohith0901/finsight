@@ -13,6 +13,12 @@ void main() {
     expect(rupees(-5000), '-₹50');
   });
 
+  test('net outflow only shows a plus sign for excess credits', () {
+    expect(netOutflowAmount(-20100), '+₹201.00');
+    expect(netOutflowAmount(4200), '₹42.00');
+    expect(netOutflowAmount(0), '₹0.00');
+  });
+
   test('bundled assets match shared/ (run `make fixtures` after editing shared/)', () {
     for (final name in ['categories.json', 'merchants.json', 'sms_hints.json']) {
       expect(File('assets/shared/$name').readAsStringSync(), File('../shared/$name').readAsStringSync(),

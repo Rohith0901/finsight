@@ -4,6 +4,7 @@
 // against shared/fixtures; each pattern below has the same name there. Change
 // both together.
 
+import '../core/payment_party.dart';
 import 'sender_filter.dart';
 
 const _amt = r'([0-9][0-9,]*(?:\.[0-9]{1,2})?)';
@@ -132,7 +133,7 @@ class SmsParser {
 
   static String? cleanParty(String? text) {
     if (text == null) return null;
-    var t = text.trim();
+    var t = cleanTimedPaymentParty(text);
     if (!t.contains('@')) t = t.replaceFirst(partyNoise, '').trim(); // UPI handles keep their digits
     while (t.isNotEmpty && '.,;:'.contains(t[t.length - 1])) {
       t = t.substring(0, t.length - 1);

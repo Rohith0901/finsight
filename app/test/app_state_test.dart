@@ -2,12 +2,53 @@ import 'package:finsight/data/repository.dart';
 import 'package:finsight/ingestion/normalizer.dart';
 import 'package:finsight/ingestion/pipeline.dart';
 import 'package:finsight/ingestion/sms_parser.dart';
+import 'package:finsight/ingestion/sms_source.dart';
 import 'package:finsight/state/app_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
 void main() {
+  test('daily and monthly totals offset debits with all credits across saved history', () async {
+    final rules = loadRules();
+    final repo = Repository(await openTestDb());
+    final pipeline = IngestionPipeline(repo, SmsParser(rules.hints), Normalizer(rules, 'test'));
+    final state = AppState(repo: repo, pipeline: pipeline, rules: rules);
+    final october = DateTime(2026, 10, 15);
+    final september = DateTime(2026, 9, 30);
+    await pipeline.ingest(SmsMessage('VM-HDFCBK',
+        'Money Sent! Rs 1.00 from HDFC Bank A/c **1234 to SWIGGY on 15-10-26. UPI Ref No 512345678901.',
+        october));
+    final base = Map<String, Object?>.of((await repo.db.query('transactions')).single)
+      ..remove('id');
+    final batch = repo.db.batch();
+
+    void add(String fingerprint, DateTime day, Map<String, Object?> fields) {
+      batch.insert('transactions', {
+        ...base, 'fingerprint': fingerprint, 'ts': day.millisecondsSinceEpoch, ...fields,
+      });
+    }
+
+    for (var i = 0; i < 300; i++) {
+      add('payment-$i', october, {'display_name': 'UPI user'});
+    }
+    add('older', september, {'amount_paise': 4200});
+    add('refund', october, {'direction': 'credit', 'is_refund': 1, 'amount_paise': 200});
+    add('income', october, {'direction': 'credit', 'amount_paise': 50000});
+    add('self-transfer', october, {'is_self_transfer': 1, 'amount_paise': 100000});
+    await batch.commit(noResult: true);
+    await state.load();
+
+    expect(state.transactions, hasLength(300));
+    expect(state.transactions.any((txn) => txn.payeeLabel == 'Unidentified user'), isTrue);
+    expect(state.dailyNetOutflow, {october: -20100, september: 4200});
+    expect(state.monthlyNetOutflow, {DateTime(2026, 10): -20100, DateTime(2026, 9): 4200});
+    final octoberTransactions = await repo.transactionsInMonth(october);
+    expect(octoberTransactions, hasLength(304));
+    expect(octoberTransactions.every((txn) => txn.ts.month == 10), isTrue);
+    expect(await repo.transactionsInMonth(september), hasLength(1));
+  });
+
   test('a test message is recorded like a real SMS and the balance drops by the amount', () async {
     final rules = loadRules();
     final repo = Repository(await openTestDb());

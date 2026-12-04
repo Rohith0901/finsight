@@ -1,5 +1,7 @@
 // Plain data classes for rows the UI and the API client use.
 
+import '../core/payment_party.dart';
+
 class Txn {
   Txn({
     required this.id,
@@ -42,6 +44,12 @@ class Txn {
   final String source;
 
   bool get isDebit => direction == 'debit';
+  int get netSpendPaise => isSelfTransfer ? 0 : (isDebit ? amountPaise : (isRefund ? -amountPaise : 0));
+
+  String get payeeLabel => switch (displayName.trim().toLowerCase()) {
+        '' || 'unknown' || 'upi user' || 'upi merchant' => 'Unidentified user',
+        _ => displayName,
+      };
 
   factory Txn.fromRow(Map<String, Object?> r) => Txn(
         id: r['id'] as int,
@@ -51,7 +59,7 @@ class Txn {
         merchantRaw: r['merchant_raw'] as String?,
         merchantNorm: r['merchant_norm'] as String,
         merchantKey: r['merchant_key'] as String,
-        displayName: r['display_name'] as String,
+        displayName: cleanTimedPaymentParty(r['display_name'] as String),
         merchantKind: r['merchant_kind'] as String,
         accountAlias: r['account_alias'] as String?,
         mode: r['mode'] as String,
@@ -94,7 +102,7 @@ class ShopToReview {
 
   factory ShopToReview.fromRow(Map<String, Object?> r) => ShopToReview(
         merchantKey: r['k'] as String,
-        name: (r['name'] as String?) ?? '',
+        name: cleanTimedPaymentParty((r['name'] as String?) ?? ''),
         count: r['n'] as int,
         totalPaise: r['total'] as int,
         last: DateTime.fromMillisecondsSinceEpoch(r['last'] as int),
@@ -108,7 +116,7 @@ class ShopToReview {
   final DateTime last;
   final int lastTxnId;
 
-  /// Anonymous QR payments share the label "UPI merchant"; the handle tells
-  /// them apart on the user's own screen.
-  String get title => merchantKey.startsWith('vpa:') ? 'QR ${merchantKey.substring(4)}' : name;
+  String get title => name.isEmpty || name == 'UPI merchant' || name == 'Unknown'
+      ? 'Unidentified UPI merchant'
+      : name;
 }

@@ -27,9 +27,15 @@ String rupees(int paise, {bool decimals = false}) {
   return '${neg && whole > 0 ? '-' : ''}₹${groupIndian(whole)}';
 }
 
+/// Displays a surplus with a plus sign and net spending as the amount spent.
+String netOutflowAmount(int paise) =>
+    '${paise < 0 ? '+' : ''}${rupees(paise.abs(), decimals: true)}';
+
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 String dayMonth(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+
+String monthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
 
 String timeOfDay(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';

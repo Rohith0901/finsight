@@ -87,6 +87,17 @@ void main() {
     expect(toPaise('25000.5'), 2500050);
   });
 
+  test('a timestamp and reference surrounding a payee stay out of the name', () {
+    final p = parser.parse('VK-ICICIB',
+        'ICICI Bank Acct XX333 debited for Rs 578.00 on 01-Jun-26; '
+        '19:56:13 to ROHITH Ref 401708389788 credited. UPI:401708389788.');
+    expect(p.outcome, Outcome.transaction);
+    expect(p.merchantRaw, 'ROHITH');
+    expect(p.refNo, '401708389788');
+    expect(SmsParser.cleanParty('19:56:13 to rohith@upi Ref 401708389788'), 'rohith@upi');
+    expect(SmsParser.cleanParty('19 Fifty Six Cafe'), '19 Fifty Six Cafe');
+  });
+
   test('a debit alert that also says "never share OTP" is still a transaction', () {
     final p = parser.parse('VM-HDFCBK',
         'Rs.250.00 debited from HDFC Bank A/c **1234 to SWIGGY on 01-10-26. UPI Ref No 512345678901. Never share your OTP.');

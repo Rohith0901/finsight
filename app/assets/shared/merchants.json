@@ -16,6 +16,14 @@
       ]
     },
     {
+      "id": "mds_bakes",
+      "name": "MDS Bakes",
+      "category": "food",
+      "aliases": [
+        "mds bakes"
+      ]
+    },
+    {
       "id": "zomato",
       "name": "Zomato",
       "category": "food",

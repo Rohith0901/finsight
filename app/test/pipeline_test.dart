@@ -67,7 +67,7 @@ void main() {
 
     // Two shops to ask about, not three payments.
     var shops = await repo.shopsToReview();
-    expect(shops.map((s) => s.title).toSet(), {'Sri Balaji Enterprises', 'QR q987654321@ybl'});
+    expect(shops.map((s) => s.title).toSet(), {'Sri Balaji Enterprises', 'Unidentified UPI merchant'});
     final balaji = shops.firstWhere((s) => s.name == 'Sri Balaji Enterprises');
     expect(balaji.count, 2);
     expect(balaji.totalPaise, 24000);
@@ -79,7 +79,7 @@ void main() {
     expect(all.where((x) => x.displayName == 'Sri Balaji Enterprises').map((x) => x.categoryId).toSet(),
         {'groceries'});
     shops = await repo.shopsToReview();
-    expect(shops.map((s) => s.title), ['QR q987654321@ybl']);
+    expect(shops.map((s) => s.title), ['Unidentified UPI merchant']);
 
     // ...and the next payment to the same shop is categorised without asking.
     await pay('SRI BALAJI ENTERPRISES', '512345678924', 20);
@@ -87,6 +87,28 @@ void main() {
     expect(latest.categoryId, 'groceries');
     expect(latest.categorySource, 'override');
     expect((await repo.shopsToReview()).length, 1);
+  });
+
+  test('review prefers an SMS merchant name to the UPI address and keeps the same grouping', () async {
+    final at = DateTime(2026, 9, 14, 10);
+    final payments = [
+      ('q987654321@ybl (BIG TREE ENTERTAINMENT PVT LTD)', '512345678921'),
+      ('q987654321@ybl', '512345678922'),
+      ('q123456789@ybl (MDS BAKES)', '512345678923'),
+      ('q111222333@ybl (SWIGGY)', '512345678924'),
+      ('STAR TEA STALL (q444555666@ybl)', '512345678925'),
+    ];
+    for (final (index, (payee, ref)) in payments.indexed) {
+      await pipeline.ingest(SmsMessage('VM-HDFCBK',
+          'Money Sent! Rs 120.00 from HDFC Bank A/c **1234 to $payee on 14-09-26. UPI Ref No $ref. Not you?',
+          at.add(Duration(minutes: index))));
+    }
+    final shops = await repo.shopsToReview();
+    final bookMyShow = shops.singleWhere((s) => s.title == 'BookMyShow');
+    expect(bookMyShow.merchantKey, 'vpa:q987654321@ybl');
+    expect(bookMyShow.count, 2);
+    expect(shops.map((s) => s.title), containsAll(['MDS Bakes', 'Swiggy']));
+    expect((await repo.recent()).first.displayName, 'Star Tea Stall');
   });
 
   test('a correction applies to the merchant\'s other payments and to new ones', () async {
@@ -102,6 +124,46 @@ void main() {
     await pay('512345678913', 10);
     final all = await repo.recent();
     expect(all.every((t) => t.categoryId == 'food'), isTrue);
+  });
+
+  test('stored titles with timestamp fragments are cleaned in Spending and review', () async {
+    final at = DateTime(2026, 9, 12, 10);
+    await pipeline.ingest(SmsMessage('VK-ICICIB',
+        'ICICI Bank Acct XX333 debited for Rs 578.00 on 12-Sep-26; '
+        '19:56:13 to ROHITH Ref 401708389788 credited. UPI:401708389788.', at));
+    final txn = (await repo.recent()).single;
+    expect(txn.displayName, 'Rohith');
+
+    await repo.db.update('transactions', {'display_name': '19 56 13 To Rohith Ref'},
+        where: 'id = ?', whereArgs: [txn.id]);
+    expect((await repo.recent()).single.displayName, 'Rohith');
+    expect((await repo.shopsToReview()).single.title, 'Rohith');
+  });
+
+  test('merchant-wide changes preserve a transaction-only category for the same UPI ID', () async {
+    final at = DateTime(2026, 9, 12, 10);
+    Future<void> pay(String ref, int minute) => pipeline.ingest(SmsMessage('VM-HDFCBK',
+        'Money Sent! Rs 30.00 from HDFC Bank A/c **1234 to q123456789@ybl on 12-09-26. UPI Ref No $ref. Not you?',
+        at.add(Duration(minutes: minute))));
+
+    await pay('512345678911', 0);
+    await pay('512345678912', 5);
+    final [second, first] = await repo.recent();
+    await repo.correct(first, 'food', allForMerchant: false);
+    expect((await repo.txnById(second.id))!.categorySource, 'pending');
+    expect((await repo.shopsToReview()).single.lastTxnId, second.id);
+
+    // An in-flight model response must not replace the individual choice.
+    await repo.setCategory(first.id, 'shopping', 'model', 0.95);
+    await repo.correct(second, 'groceries');
+    await repo.correct(second, 'travel');
+    await pay('512345678913', 10);
+
+    final [latest, updated, individual] = await repo.recent();
+    expect(latest.categoryId, 'travel');
+    expect(updated.categoryId, 'travel');
+    expect(individual.categoryId, 'food');
+    expect(individual.categorySource, 'user');
   });
 
   test('money moved between your own accounts is a self transfer', () async {

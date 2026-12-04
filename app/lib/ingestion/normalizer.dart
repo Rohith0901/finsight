@@ -11,6 +11,13 @@ final _nonAlnum = RegExp(r'[^a-z0-9]+');
 final _digits = RegExp(r'[0-9]+');
 final _alpha = RegExp(r'^[a-z]+$');
 final _allDigits = RegExp(r'^[0-9]+$');
+const _upiAddressPattern = r'[A-Za-z0-9._-]+@[A-Za-z0-9.-]+';
+final _upiAddress = RegExp(_upiAddressPattern);
+final _upiNameBeforeAddress = RegExp(
+  r'(?:\b(?:to|from)\s+|;\s*)((?:(?!\b(?:to|from)\b)[^()@;\n]){2,60}?)\s*\('
+  '($_upiAddressPattern)\\)',
+  caseSensitive: false,
+);
 
 String normalizeText(String? text) =>
     (text ?? '').toLowerCase().replaceAll(_nonAlnum, ' ').trim();
@@ -163,6 +170,31 @@ class Normalizer {
       .where((t) => t.isNotEmpty)
       .map((t) => t[0].toUpperCase() + t.substring(1))
       .join(' ');
+
+  /// A display name can come from the SMS without changing the key used for
+  /// category overrides. The SMS itself stays in memory.
+  String upiDisplayName(String? raw, String body, String fallback) {
+    final namedAddress = _upiNameBeforeAddress.firstMatch(body);
+    final address = _upiAddress.firstMatch(raw ?? '')?.group(0) ?? namedAddress?.group(2);
+    if (address == null) return fallback;
+
+    final escaped = RegExp.escape(address);
+    final nameAfterAddress = RegExp(
+      '$escaped\\s*\\(([^()@\\n]{2,60})\\)', caseSensitive: false,
+    );
+    final nameBeforeAddress = namedAddress?.group(2)?.toLowerCase() == address.toLowerCase()
+        ? namedAddress?.group(1)
+        : null;
+    final printedName = nameAfterAddress.firstMatch(body)?.group(1) ??
+        nameBeforeAddress;
+    final cleaned = stripLegalSuffixes(normalizeText(printedName));
+    if (cleaned.isNotEmpty && _alpha.hasMatch(cleaned.replaceAll(' ', ''))) {
+      return matchKnown(cleaned)?.name ?? _title(cleaned.split(' '));
+    }
+
+    final handle = address.split('@').first;
+    return matchKnown(handle)?.name ?? fallback;
+  }
 
   MerchantName resolve(String? raw, {bool p2a = false, bool p2m = false}) {
     final text = (raw ?? '').trim();

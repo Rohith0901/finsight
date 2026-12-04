@@ -151,12 +151,24 @@ def _direction(body: str) -> str | None:
 # the first "Info", P2A/P2M marker or 6+ digit run, so the name stays a name.
 # Not applied to UPI handles, whose digits are part of the address.
 PARTY_NOISE = re.compile(r"(?:\s*[:/-]?\s*\binfo\b|[\s/:-]*\bp2[am]\b|\s*[/:-]?\s*[0-9]{6,})[\s\S]*$", I)
+TIMED_PARTY_PREFIX = re.compile(
+    r"^(?:[01]?\d|2[0-3])(?::|\s+)[0-5]\d(?::|\s+)[0-5]\d"
+    r"\s*(?:[AP]M\s+)?(?:to|from)\s+",
+    I,
+)
+TIMED_PARTY_REFERENCE = re.compile(
+    r"[\s,;:/-]+(?:upi\s+)?(?:ref(?:erence)?(?:\s*(?:no\.?|number))?|rrn|utr)"
+    r"(?=\W|$).*$",
+    I,
+)
 
 
 def _clean_party(text: str | None) -> str | None:
     if not text:
         return None
     t = text.strip()
+    if TIMED_PARTY_PREFIX.match(t):
+        t = TIMED_PARTY_REFERENCE.sub("", TIMED_PARTY_PREFIX.sub("", t)).strip()
     if "@" not in t:  # UPI handles keep their digits
         t = PARTY_NOISE.sub("", t)
     t = t.strip().rstrip(".,;:").strip()

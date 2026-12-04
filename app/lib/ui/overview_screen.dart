@@ -21,20 +21,19 @@ class OverviewScreen extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: state.refresh,
       child: ListView(padding: const EdgeInsets.all(16), children: [
-        const ReviewBanner(),
-        if (i == null)
+        if (forecast == null) ...[
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                state.server.isComplete
-                    ? 'Pull down to compute your insights.'
-                    : 'Connect to the FinSight server in Settings to see safe-to-spend and forecasts. '
-                        'Transactions and categories of known merchants work without it.',
-                style: t.bodyMedium,
-              ),
+            child: ListTile(
+              title: const Text('This month'),
+              subtitle: const Text('Net spending'),
+              trailing: Text(rupees(state.monthlySpendPaise), style: t.titleLarge),
             ),
           ),
+          const SizedBox(height: 12),
+          _CategoriesCard(rows: state.monthlySpendByCategory),
+          const SizedBox(height: 12),
+        ],
+        const ReviewBanner(),
         if (safe != null) _SafeCard(safe: safe),
         if (safe == null && i != null)
           Card(

@@ -5,8 +5,7 @@ import '../core/money.dart';
 import '../state/app_state.dart';
 import 'category_picker.dart';
 
-/// "What were these?": every shop FinSight couldn't place, once each. A pick
-/// is saved for the shop, so its past and future payments follow it.
+/// Payments awaiting a category, grouped by shop where possible.
 class ReviewScreen extends StatelessWidget {
   const ReviewScreen({super.key});
 
@@ -23,7 +22,7 @@ class ReviewScreen extends StatelessWidget {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
           content: Text(remembered
-              ? '$what → ${state.rules.categoryName(category)}. Future payments too.'
+              ? '${state.rules.categoryName(category)} saved as the merchant default.'
               : '$what → ${state.rules.categoryName(category)}.'),
         ));
     }
@@ -39,7 +38,7 @@ class ReviewScreen extends StatelessWidget {
               ),
             )
           : ListView(padding: const EdgeInsets.all(16), children: [
-              Text('Pick a category once. FinSight remembers it for every payment to that shop.',
+              Text('Choose a category for the latest payment or save a default for the shop.',
                   style: t.bodyMedium),
               const SizedBox(height: 8),
               for (final s in shops)
@@ -59,8 +58,13 @@ class ReviewScreen extends StatelessWidget {
                       CategoryPicker(
                         rules: state.rules,
                         onPick: (c) async {
-                          await state.categorizeShop(s, c);
-                          saved(s.title, c);
+                          final allForMerchant = await chooseCategoryScope(
+                            context, state.rules.categoryName(c), grouped: true,
+                          );
+                          if (allForMerchant == null || !context.mounted) return;
+                          await state.categorizeShop(s, c, allForMerchant: allForMerchant);
+                          if (!context.mounted) return;
+                          saved(s.title, c, remembered: allForMerchant);
                         },
                       ),
                     ]),
@@ -77,16 +81,18 @@ class ReviewScreen extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(x.payeeLabel, style: t.titleMedium),
                         Text(
                           '${x.isDebit ? '-' : '+'}${rupees(x.amountPaise, decimals: true)} · '
                           '${dayMonth(x.ts)} ${timeOfDay(x.ts)} · ${x.mode.toUpperCase()}',
-                          style: t.titleMedium,
+                          style: t.bodySmall,
                         ),
                         const SizedBox(height: 12),
                         CategoryPicker(
                           rules: state.rules,
                           onPick: (c) async {
-                            await state.correct(x, c);
+                            await state.correct(x, c, allForMerchant: false);
+                            if (!context.mounted) return;
                             saved('Payment', c, remembered: false);
                           },
                         ),
@@ -117,7 +123,7 @@ class ReviewBanner extends StatelessWidget {
       child: ListTile(
         leading: const Icon(Icons.storefront_outlined),
         title: Text(title),
-        subtitle: const Text('Pick once and FinSight remembers'),
+        subtitle: const Text('Categorize a payment or set a shop default'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => openReview(context),
       ),

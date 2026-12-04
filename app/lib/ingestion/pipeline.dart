@@ -91,13 +91,9 @@ class IngestionPipeline {
 
     String? category;
     var categorySource = 'pending';
-    final override = await repo.overrideFor(key);
     if (selfTransfer) {
       category = 'transfers';
       categorySource = 'rule';
-    } else if (override != null) {
-      category = override;
-      categorySource = 'override';
     } else if (name.kind == 'person') {
       category = 'transfers';
       categorySource = 'rule';
@@ -123,7 +119,9 @@ class IngestionPipeline {
       'merchant_raw': p.merchantRaw,
       'merchant_norm': name.key,
       'merchant_key': key,
-      'display_name': name.display,
+      'display_name': p.mode == 'upi'
+          ? normalizer.upiDisplayName(p.merchantRaw, m.body, name.display)
+          : name.display,
       'merchant_kind': name.kind,
       'account_alias': alias,
       'mode': p.mode,

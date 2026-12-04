@@ -40,6 +40,10 @@ class AppState extends ChangeNotifier {
   final ApiClient Function(ServerConfig) _clientFactory;
 
   List<Txn> transactions = [];
+  Map<DateTime, int> dailyNetOutflow = {};
+  Map<DateTime, int> monthlyNetOutflow = {};
+  int monthlySpendPaise = 0;
+  List<Map<String, dynamic>> monthlySpendByCategory = [];
   List<ShopToReview> shopsToReview = [];
   List<Txn> unnamedToReview = [];
 
@@ -97,6 +101,29 @@ class AppState extends ChangeNotifier {
 
   Future<void> _reload() async {
     transactions = await repo.recent();
+    dailyNetOutflow = await repo.dailyNetOutflow();
+    final months = <DateTime, int>{};
+    for (final entry in dailyNetOutflow.entries) {
+      final month = DateTime(entry.key.year, entry.key.month);
+      months.update(month, (total) => total + entry.value, ifAbsent: () => entry.value);
+    }
+    monthlyNetOutflow = months;
+    final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    final monthly = await repo.since(DateTime(now.year, now.month));
+    final byCategory = <String, int>{};
+    for (final txn in monthly) {
+      if (!txn.ts.isBefore(tomorrow) || txn.netSpendPaise == 0) continue;
+      final delta = txn.netSpendPaise;
+      final category = txn.categoryId ?? 'unknown';
+      byCategory.update(category, (total) => total + delta, ifAbsent: () => delta);
+    }
+    monthlySpendPaise = byCategory.values.fold(0, (total, amount) => total + amount);
+    final ranked = byCategory.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    monthlySpendByCategory = [
+      for (final entry in ranked) {'category': entry.key, 'spent_paise': entry.value},
+    ];
     shopsToReview = await repo.shopsToReview();
     unnamedToReview = await repo.unnamedToReview();
     smsBalancePaise = await repo.knownBalance();
@@ -205,8 +232,7 @@ class AppState extends ChangeNotifier {
   Future<void> refresh() async {
     final api = _api;
     if (api == null) {
-      status = 'Add the server address, token and certificate fingerprint in Settings';
-      notifyListeners();
+      await _reload();
       return;
     }
     await _run('Updating insights', () async {
@@ -333,17 +359,15 @@ class AppState extends ChangeNotifier {
 
   // ------------------------------------------------------------ edits
 
-  Future<void> correct(Txn t, String category) async {
-    await repo.correct(t, category);
+  Future<void> correct(Txn t, String category, {required bool allForMerchant}) async {
+    await repo.correct(t, category, allForMerchant: allForMerchant);
     await _reload();
   }
 
-  /// Sets the category for every payment to this shop, past and future.
-  Future<void> categorizeShop(ShopToReview shop, String category) async {
+  Future<void> categorizeShop(ShopToReview shop, String category, {required bool allForMerchant}) async {
     final t = await repo.txnById(shop.lastTxnId);
     if (t == null) return;
-    await repo.correct(t, category);
-    await _reload();
+    await correct(t, category, allForMerchant: allForMerchant);
   }
 
   Future<void> saveServer(ServerConfig c) async {

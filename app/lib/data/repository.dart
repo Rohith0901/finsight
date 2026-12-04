@@ -69,8 +69,14 @@ class Repository {
   /// shop, so the user is asked once per shop rather than once per payment.
   Future<List<ShopToReview>> shopsToReview({int limit = 50}) async {
     final rows = await db.rawQuery(
-        'SELECT merchant_key AS k, MAX(display_name) AS name, COUNT(*) AS n, '
-        'SUM(amount_paise) AS total, MAX(ts) AS last, MAX(id) AS last_id FROM transactions '
+        'SELECT merchant_key AS k, '
+        'COALESCE((SELECT named.display_name FROM transactions named '
+        "WHERE named.merchant_key = payments.merchant_key AND named.display_name NOT IN ('', 'UPI merchant', 'Unknown') "
+        'ORDER BY named.ts DESC, named.id DESC LIMIT 1), MAX(display_name)) AS name, COUNT(*) AS n, '
+        'SUM(amount_paise) AS total, MAX(ts) AS last, '
+        '(SELECT newest.id FROM transactions newest WHERE newest.merchant_key = payments.merchant_key '
+        "AND newest.category_source IN ('pending', 'unknown') AND newest.is_self_transfer = 0 "
+        'ORDER BY newest.ts DESC, newest.id DESC LIMIT 1) AS last_id FROM transactions payments '
         "WHERE category_source IN ('pending', 'unknown') AND is_self_transfer = 0 "
         "AND merchant_key != '' GROUP BY merchant_key ORDER BY last DESC LIMIT ?",
         [limit]);
@@ -118,17 +124,49 @@ class Repository {
               whereArgs: [fp], limit: 1))
           .isNotEmpty;
 
-  Future<int> insertTransaction(Map<String, Object?> row) =>
-      db.insert('transactions', row, conflictAlgorithm: ConflictAlgorithm.ignore);
+  Future<int> insertTransaction(Map<String, Object?> row) => db.transaction((tx) async {
+    final merchantKey = row['merchant_key'] as String;
+    if (merchantKey.isNotEmpty && row['is_self_transfer'] == 0) {
+      final overrides = await tx.query('category_overrides',
+          where: 'merchant_key = ?', whereArgs: [merchantKey], limit: 1);
+      if (overrides.isNotEmpty) {
+        row = {...row, 'category_id': overrides.first['category_id'], 'category_source': 'override'};
+      }
+    }
+    return tx.insert('transactions', row, conflictAlgorithm: ConflictAlgorithm.ignore);
+  });
 
   Future<List<Txn>> recent({int limit = 300}) async {
     final rows = await db.query('transactions', orderBy: 'ts DESC', limit: limit);
     return rows.map(Txn.fromRow).toList();
   }
 
+  /// Debits minus credits for each day in the full transaction history.
+  Future<Map<DateTime, int>> dailyNetOutflow() async {
+    final rows = await db.rawQuery(
+      "SELECT date(ts / 1000, 'unixepoch', 'localtime') AS day, "
+      "SUM(CASE WHEN is_self_transfer = 1 THEN 0 WHEN direction = 'debit' THEN amount_paise "
+      "WHEN direction = 'credit' THEN -amount_paise ELSE 0 END) AS net_outflow "
+      'FROM transactions GROUP BY day ORDER BY day DESC',
+    );
+    return {
+      for (final row in rows) DateTime.parse(row['day'] as String): row['net_outflow'] as int,
+    };
+  }
+
   Future<List<Txn>> since(DateTime from) async {
     final rows = await db.query('transactions',
         where: 'ts >= ?', whereArgs: [from.millisecondsSinceEpoch], orderBy: 'ts ASC');
+    return rows.map(Txn.fromRow).toList();
+  }
+
+  Future<List<Txn>> transactionsInMonth(DateTime month) async {
+    final start = DateTime(month.year, month.month);
+    final end = DateTime(month.year, month.month + 1);
+    final rows = await db.query('transactions',
+        where: 'ts >= ? AND ts < ?',
+        whereArgs: [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
+        orderBy: 'ts DESC, id DESC');
     return rows.map(Txn.fromRow).toList();
   }
 
@@ -141,7 +179,7 @@ class Repository {
   Future<void> setCategory(int id, String? category, String source, double? confidence) =>
       db.update('transactions',
           {'category_id': category, 'category_source': source, 'confidence': confidence},
-          where: 'id = ?', whereArgs: [id]);
+          where: "id = ? AND category_source = 'pending'", whereArgs: [id]);
 
   /// Pairs an outgoing payment with an incoming one of the same amount on a
   /// different own account within 30 minutes: money moved between your own
@@ -168,36 +206,33 @@ class Repository {
         limit: 1);
     if (other.isEmpty || t['account_alias'] == null) return;
     for (final x in [id, other.first['id']]) {
-      await db.update('transactions',
-          {'is_self_transfer': 1, 'category_id': 'transfers', 'category_source': 'rule'},
-          where: 'id = ?', whereArgs: [x]);
+      await db.rawUpdate(
+          'UPDATE transactions SET is_self_transfer = 1, '
+          "category_id = CASE WHEN category_source = 'user' THEN category_id ELSE 'transfers' END, "
+          "category_source = CASE WHEN category_source = 'user' THEN 'user' ELSE 'rule' END WHERE id = ?",
+          [x]);
     }
   }
 
   // ------------------------------------------------------------ corrections
 
-  Future<String?> overrideFor(String merchantKey) async {
-    if (merchantKey.isEmpty) return null;
-    final rows = await db.query('category_overrides',
-        where: 'merchant_key = ?', whereArgs: [merchantKey], limit: 1);
-    return rows.isEmpty ? null : rows.first['category_id'] as String;
-  }
-
-  /// The user's correction: fix this row, remember it for the merchant, apply it
-  /// to that merchant's other rows, and log it for the next retraining.
-  Future<void> correct(Txn t, String category) async {
+  /// A transaction-only choice takes precedence over the merchant default.
+  Future<void> correct(Txn t, String category, {bool allForMerchant = true}) async {
     await db.transaction((tx) async {
       await tx.insert('corrections', {
         'txn_id': t.id, 'predicted': t.categoryId, 'corrected': category, 'ts': _now,
       });
-      await tx.update('transactions', {'category_id': category, 'category_source': 'user'},
-          where: 'id = ?', whereArgs: [t.id]);
-      if (t.merchantKey.isNotEmpty) {
+      if (allForMerchant && t.merchantKey.isNotEmpty) {
         await tx.insert('category_overrides',
             {'merchant_key': t.merchantKey, 'category_id': category, 'updated_at': _now},
             conflictAlgorithm: ConflictAlgorithm.replace);
-        await tx.update('transactions', {'category_id': category, 'category_source': 'override'},
+        await tx.update('transactions',
+            {'category_id': category, 'category_source': 'override', 'confidence': null},
             where: "merchant_key = ? AND category_source != 'user'", whereArgs: [t.merchantKey]);
+      } else {
+        await tx.update('transactions',
+            {'category_id': category, 'category_source': 'user', 'confidence': null},
+            where: 'id = ?', whereArgs: [t.id]);
       }
     });
   }
