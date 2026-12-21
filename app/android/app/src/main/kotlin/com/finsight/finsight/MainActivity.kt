@@ -3,6 +3,7 @@ package com.finsight.finsight
 import android.Manifest
 import android.content.pm.PackageManager
 import android.database.ContentObserver
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Telephony
@@ -25,6 +26,7 @@ class MainActivity : FlutterActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var pendingPermission: MethodChannel.Result? = null
+    private var pendingAlerts: MethodChannel.Result? = null
     private var observer: ContentObserver? = null
     private val personal = Regex("^\\+?[0-9]{10,13}$")
 
@@ -35,6 +37,8 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "hasPermission" -> result.success(hasPermission())
                     "requestPermission" -> requestPermission(result)
+                    "expenseAlertsEnabled" -> result.success(ExpenseSmsReceiver.enabled(this))
+                    "setExpenseAlerts" -> setExpenseAlerts(call.arguments == true, result)
                     "readInbox" -> {
                         if (!hasPermission()) {
                             result.error("no_permission", "READ_SMS not granted", null)
@@ -91,10 +95,38 @@ class MainActivity : FlutterActivity() {
         requestPermissions(arrayOf(Manifest.permission.READ_SMS), REQUEST_SMS)
     }
 
+    private fun setExpenseAlerts(enable: Boolean, result: MethodChannel.Result) {
+        if (!enable) {
+            ExpenseSmsReceiver.setEnabled(this, false)
+            result.success(false)
+            return
+        }
+        val needed = buildList {
+            add(Manifest.permission.READ_SMS)
+            add(Manifest.permission.RECEIVE_SMS)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (needed.isEmpty()) {
+            ExpenseSmsReceiver.setEnabled(this, true)
+            result.success(ExpenseSmsReceiver.enabled(this))
+            return
+        }
+        pendingAlerts?.success(false)
+        pendingAlerts = result
+        requestPermissions(needed.toTypedArray(), REQUEST_ALERTS)
+    }
+
     override fun onRequestPermissionsResult(
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_ALERTS) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+            ExpenseSmsReceiver.setEnabled(this, granted)
+            pendingAlerts?.success(ExpenseSmsReceiver.enabled(this))
+            pendingAlerts = null
+        }
         if (requestCode == REQUEST_SMS) {
             val granted = grantResults.isNotEmpty() &&
                 grantResults[0] == PackageManager.PERMISSION_GRANTED
@@ -147,5 +179,6 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val REQUEST_SMS = 4021
+        private const val REQUEST_ALERTS = 4022
     }
 }

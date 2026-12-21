@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
 import 'ask_screen.dart';
+import 'insights_screen.dart';
 import 'overview_screen.dart';
 import 'recurring_screen.dart';
 import 'review_screen.dart';
@@ -20,7 +21,15 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _tab = 0;
   int _reviewSeen = 0; // how many shops to review the user has been told about
-  static const _titles = ['FinSight', 'Transactions', 'Recurring', 'Ask', 'Settings'];
+  static const _titles = ['Overview', 'Transactions', 'Subscriptions', 'Insights'];
+  static const _icons = [Icons.dashboard_outlined, Icons.receipt_long_outlined,
+      Icons.autorenew, Icons.insights_outlined];
+
+  void _select(int index) => setState(() => _tab = index);
+
+  void _open(Widget screen, String title) => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => Scaffold(appBar: AppBar(title: Text(title)), body: screen)),
+  );
 
   @override
   void initState() {
@@ -64,15 +73,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _reviewSeen = toReview;
     }
     final pages = [
-      const OverviewScreen(),
+      OverviewScreen(openInsights: () => _select(3), openTransactions: () => _select(1),
+          openSettings: () => _open(SettingsScreen(onExport: widget.onExport), 'Settings')),
       const TransactionsScreen(),
       const RecurringScreen(),
-      const AskScreen(),
-      SettingsScreen(onExport: widget.onExport),
+      InsightsScreen(openRecurring: () => _select(2)),
     ];
+    Widget icon(int index) => index == 1
+        ? Badge(isLabelVisible: toReview > 0, label: Text('$toReview'), child: Icon(_icons[index]))
+        : Icon(_icons[index]);
+    final wide = MediaQuery.sizeOf(context).width >= 850;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_tab]),
+        title: const Text('FinSight'),
         bottom: state.busy
             ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator())
             : null,
@@ -84,25 +97,32 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               onPressed: () => ScaffoldMessenger.of(context)
                   .showSnackBar(SnackBar(content: Text(state.status!))),
             ),
+          IconButton(tooltip: 'Ask FinSight', icon: const Icon(Icons.chat_bubble_outline),
+              onPressed: () => _open(const AskScreen(), 'Ask FinSight')),
+          IconButton(tooltip: 'Settings', icon: const Icon(Icons.settings_outlined),
+              onPressed: () => _open(SettingsScreen(onExport: widget.onExport), 'Settings')),
+          const SizedBox(width: 8),
         ],
       ),
-      body: IndexedStack(index: _tab, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
-          const NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Overview'),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: toReview > 0,
-              label: Text('$toReview'),
-              child: const Icon(Icons.receipt_long_outlined),
-            ),
-            label: 'Spending',
+      body: Row(children: [
+        if (wide)
+          NavigationRail(
+            extended: true,
+            selectedIndex: _tab,
+            onDestinationSelected: _select,
+            destinations: [
+              for (var i = 0; i < _titles.length; i++)
+                NavigationRailDestination(icon: icon(i), label: Text(_titles[i])),
+            ],
           ),
-          const NavigationDestination(icon: Icon(Icons.autorenew), label: 'Recurring'),
-          const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Ask'),
-          const NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Settings'),
+        Expanded(child: IndexedStack(index: _tab, children: pages)),
+      ]),
+      bottomNavigationBar: wide ? null : NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: _select,
+        destinations: [
+          for (var i = 0; i < _titles.length; i++)
+            NavigationDestination(icon: icon(i), label: _titles[i]),
         ],
       ),
     );

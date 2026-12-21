@@ -1,3 +1,4 @@
+import 'package:finsight/api/api_client.dart';
 import 'package:finsight/data/repository.dart';
 import 'package:finsight/ingestion/normalizer.dart';
 import 'package:finsight/ingestion/pipeline.dart';
@@ -73,6 +74,37 @@ void main() {
     );
     expect(foodExpenses, hasLength(304));
     expect(foodExpenses.fold(0, (sum, txn) => sum + txn.netSpendPaise), 34200);
+  });
+
+  test('safe to spend reserves bills and savings and rejects yesterday’s forecast', () async {
+    final rules = loadRules();
+    final repo = Repository(await openTestDb());
+    final state = AppState(repo: repo, rules: rules,
+      pipeline: IngestionPipeline(repo, SmsParser(rules.hints), Normalizer(rules, 'test')));
+    addTearDown(repo.db.close);
+    addTearDown(state.dispose);
+    expect(state.safeToSpend, isNull);
+
+    await state.saveMoney(manualBalance: 1000000, savingsTarget: 200000);
+    await state.saveBudgets(monthly: 1500000, food: 500000);
+    final today = DateTime.now();
+    state.insights = {
+      'as_of': isoDate(today),
+      'forecast': {'recurring_due_paise': 300000},
+    };
+    final safe = state.safeToSpend!;
+    expect(safe.total, 500000);
+    expect(safe.daily, 500000 ~/ safe.days);
+    expect(safe.bills, 300000);
+
+    state.insights!['as_of'] = '1999-01-01';
+    expect(state.safeToSpend!.bills, isNull);
+    expect(state.safeToSpend!.total, 800000);
+    await state.saveMoney(manualBalance: 100, savingsTarget: 200);
+    expect(state.safeToSpend!.total, 0);
+    await state.load();
+    expect(state.foodBudgetPaise, 500000);
+    expect(state.monthlyBudgetPaise, 1500000);
   });
 
   test('a test message is recorded like a real SMS and the balance drops by the amount', () async {

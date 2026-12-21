@@ -152,6 +152,20 @@ class Repository {
     [from.millisecondsSinceEpoch, until.millisecondsSinceEpoch],
   );
 
+  Future<({int spent, int received, int food})> monthSummary(
+      DateTime start, DateTime end) async {
+    final row = (await db.rawQuery(
+      'SELECT COALESCE(SUM($_expenseDelta), 0) AS spent, '
+      "COALESCE(SUM(CASE WHEN direction = 'credit' AND is_refund = 0 "
+      'AND is_self_transfer = 0 THEN amount_paise ELSE 0 END), 0) AS received, '
+      "COALESCE(SUM(CASE WHEN category_id = 'food' THEN $_expenseDelta ELSE 0 END), 0) AS food "
+      'FROM transactions WHERE ts >= ? AND ts < ?',
+      [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
+    )).single;
+    return (spent: row['spent'] as int, received: row['received'] as int,
+        food: row['food'] as int);
+  }
+
   /// Debits minus credits for each day in the full transaction history.
   Future<Map<DateTime, ({int outflow, int expenses})>> dailyTotals() async {
     final rows = await db.rawQuery(

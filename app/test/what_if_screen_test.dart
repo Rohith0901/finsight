@@ -84,6 +84,9 @@ void main() {
           child: const MaterialApp(home: Scaffold(body: OverviewScreen())),
         ),
       );
+      await tester.scrollUntilVisible(find.text('What-if simulator'), 200);
+      await tester.ensureVisible(find.text('What-if simulator'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('What-if simulator'));
       await tester.pumpAndSettle();
 

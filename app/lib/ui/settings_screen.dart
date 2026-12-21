@@ -18,7 +18,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  late final TextEditingController _url, _token, _fingerprint, _balance, _savings;
+  late final TextEditingController _url, _token, _fingerprint, _balance, _savings, _monthlyBudget, _foodBudget;
 
   @override
   void initState() {
@@ -30,11 +30,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _balance = TextEditingController(
         text: s.manualBalancePaise == null ? '' : '${s.manualBalancePaise! ~/ 100}');
     _savings = TextEditingController(text: '${s.savingsTargetPaise ~/ 100}');
+    _monthlyBudget = TextEditingController(text: '${s.monthlyBudgetPaise ~/ 100}');
+    _foodBudget = TextEditingController(text: '${s.foodBudgetPaise ~/ 100}');
   }
 
   @override
   void dispose() {
-    for (final c in [_url, _token, _fingerprint, _balance, _savings]) {
+    for (final c in [_url, _token, _fingerprint, _balance, _savings, _monthlyBudget, _foodBudget]) {
       c.dispose();
     }
     super.dispose();
@@ -69,6 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ServerConfig(baseUrl: _url.text, token: _token.text, fingerprint: _fingerprint.text));
             final msg = await state.testConnection();
             if (mounted) _toast(msg);
+            if (msg == 'Connected') await state.refresh();
           },
           child: const Text('Save and test'),
         ),
@@ -103,6 +106,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
         },
         child: const Text('Save'),
       ),
+      heading('Budgets'),
+      TextField(controller: _monthlyBudget, keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Monthly spending plan (₹)')),
+      TextField(controller: _foodBudget, keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Monthly food budget (₹)')),
+      const SizedBox(height: 8),
+      FilledButton.tonal(
+        onPressed: () async {
+          int paise(TextEditingController controller) =>
+              (int.tryParse(controller.text.trim()) ?? 0).clamp(0, 1000000000) * 100;
+          await state.saveBudgets(monthly: paise(_monthlyBudget), food: paise(_foodBudget));
+          if (mounted) _toast('Budgets saved');
+        },
+        child: const Text('Save budgets'),
+      ),
       heading('Assistant'),
       SegmentedButton<String>(
         segments: const [
@@ -117,6 +135,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       Text('The answer\'s numbers always come from your data. A model only changes the wording.',
           style: t.bodySmall),
       heading('Messages'),
+      if (state.inbox != null)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Expense alerts'),
+          subtitle: const Text('Notify me when a supported bank sends an expense SMS.'),
+          value: state.expenseAlerts,
+          onChanged: state.busy ? null : (enabled) async {
+            await state.setExpenseAlerts(enabled);
+            if (mounted && enabled && !state.expenseAlerts) {
+              _toast('Allow SMS and notifications in Android settings to enable alerts.');
+            }
+          },
+        ),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.sms_outlined),
@@ -138,8 +169,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         leading: const Icon(Icons.edit_note),
         title: const Text('Test with a bank message'),
         subtitle: const Text('Process a sample or pasted SMS as if it just arrived'),
-        onTap: () => Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => const TestMessageScreen())),
+        onTap: () => openSmsSimulator(context),
       ),
       FutureBuilder<List<Map<String, Object?>>>(
         future: state.repo.reviewItems(),

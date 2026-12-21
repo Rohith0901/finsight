@@ -1,9 +1,8 @@
 // Where SMS come from: the phone's inbox (our own Kotlin channel, see
 // android/app/src/main/kotlin/.../MainActivity.kt) or the bundled demo set.
 //
-// There is no background receiver (ADR-002): the app catches up from the inbox
-// whenever it opens or is told the inbox changed, so nothing is missed even if
-// Android stops background work.
+// Android can post opt-in expense alerts in the background. The app reads the
+// canonical inbox on launch, resume, and change events.
 
 import 'dart:convert';
 
@@ -29,6 +28,12 @@ class InboxSmsSource implements SmsSource {
 
   Future<bool> requestPermission() async =>
       await _channel.invokeMethod<bool>('requestPermission') ?? false;
+
+  Future<bool> expenseAlertsEnabled() async =>
+      await _channel.invokeMethod<bool>('expenseAlertsEnabled') ?? false;
+
+  Future<bool> setExpenseAlerts(bool enabled) async =>
+      await _channel.invokeMethod<bool>('setExpenseAlerts', enabled) ?? false;
 
   /// Fires when the SMS inbox changes while the app is open.
   Stream<void> get changes => _events.receiveBroadcastStream().map((_) {});
