@@ -62,6 +62,30 @@ class AppState extends ChangeNotifier {
   int? manualBalancePaise;
   int? smsBalancePaise;
   int savingsTargetPaise = 0;
+  int monthlyBudgetPaise = 0;
+  int foodBudgetPaise = 0;
+  bool expenseAlerts = false;
+  ({int spent, int received, int food}) monthSummary = (spent: 0, received: 0, food: 0);
+  final Set<String> expectedExpenses = {};
+  final Map<String, int> monthlySubscriptionUses = {};
+  bool _pendingInboxScan = false;
+
+  List<Map<String, dynamic>> insightItems(String section) =>
+      ((insights?[section] as Map<String, dynamic>?)?['items'] as List? ?? const [])
+          .cast<Map<String, dynamic>>();
+
+  ({int total, int daily, int days, int? bills})? get safeToSpend {
+    final cash = balancePaise;
+    if (cash == null) return null;
+    final now = DateTime.now();
+    final day = DateTime.utc(now.year, now.month, now.day);
+    final days = DateTime.utc(now.year, now.month + 1).difference(day).inDays;
+    final forecast = insights?['forecast'] as Map<String, dynamic>?;
+    final recent = insights?['as_of'] == isoDate(now);
+    final bills = recent ? (forecast?['recurring_due_paise'] as int?) : null;
+    final total = max(0, cash - savingsTargetPaise - (bills ?? 0));
+    return (total: total, daily: total ~/ days, days: days, bills: bills);
+  }
   String assistantProvider = 'auto';
   final List<ChatTurn> chat = [];
   StreamSubscription<void>? _inboxWatch;
@@ -93,12 +117,23 @@ class AppState extends ChangeNotifier {
     manualBalancePaise = int.tryParse(await repo.setting('manual_balance') ?? '');
     savingsTargetPaise = int.tryParse(await repo.setting('savings_target') ?? '') ?? 0;
     assistantProvider = await repo.setting('assistant_provider') ?? 'auto';
+    monthlyBudgetPaise = int.tryParse(await repo.setting('monthly_budget') ?? '') ?? 0;
+    foodBudgetPaise = int.tryParse(await repo.setting('food_budget') ?? '') ?? 0;
+    expectedExpenses
+      ..clear()
+      ..addAll((await repo.setting('expected_expenses') ?? '').split(',').where((id) => id.isNotEmpty));
+    monthlySubscriptionUses
+      ..clear()
+      ..addAll(await _subscriptionUses());
     final cached = await repo.cached('insights');
     if (cached != null) {
       insights = cached.$1;
       insightsAt = cached.$2;
     }
-    if (inbox != null) hasSmsPermission = await inbox!.hasPermission();
+    if (inbox != null) {
+      hasSmsPermission = await inbox!.hasPermission();
+      expenseAlerts = consented && await inbox!.expenseAlertsEnabled();
+    }
     await _reload();
   }
 
@@ -119,6 +154,8 @@ class AppState extends ChangeNotifier {
     }
     monthlyTotals = months;
     final now = DateTime.now();
+    monthSummary = await repo.monthSummary(
+        DateTime(now.year, now.month), DateTime(now.year, now.month, now.day + 1));
     annualStart = DateTime(now.year);
     annualEnd = DateTime(now.year, now.month, now.day + 1);
     annualSpendingByCategory = await repo.spendingByCategory(annualStart, annualEnd);
@@ -142,6 +179,10 @@ class AppState extends ChangeNotifier {
     } finally {
       busy = false;
       await _reload();
+      if (_pendingInboxScan) {
+        _pendingInboxScan = false;
+        unawaited(scanInbox(quiet: true));
+      }
     }
   }
 
@@ -167,7 +208,7 @@ class AppState extends ChangeNotifier {
   }
 
   void watchInbox() {
-    if (inbox == null || !hasSmsPermission || _inboxWatch != null) return;
+    if (inbox == null || !consented || !hasSmsPermission || _inboxWatch != null) return;
     _inboxWatch = inbox!.changes.listen((_) {
       _debounce?.cancel();
       _debounce = Timer(const Duration(seconds: 2), () => scanInbox(quiet: true));
@@ -175,13 +216,32 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> scanInbox({bool quiet = false}) async {
-    if (inbox == null || !consented || !hasSmsPermission || busy) return;
+    if (inbox == null || !consented || !hasSmsPermission) return;
+    if (busy) {
+      _pendingInboxScan = true;
+      return;
+    }
     await _run(quiet ? 'Checking for new messages' : 'Reading bank messages', () async {
       final counts = await pipeline.syncFrom(inbox!);
       final added = counts[IngestStatus.inserted] ?? 0;
       status = added == 0 ? 'No new transactions' : 'Added $added transactions';
-      if (added > 0) await _afterNewData();
+      if (added > 0 || (counts[IngestStatus.balance] ?? 0) > 0 ||
+          (server.isComplete && insights?['as_of'] != isoDate(DateTime.now()))) {
+        await _afterNewData();
+      }
     });
+  }
+
+  Future<void> setExpenseAlerts(bool enable) async {
+    final source = inbox;
+    if (source == null || !consented) return;
+    expenseAlerts = await source.setExpenseAlerts(enable);
+    hasSmsPermission = await source.hasPermission();
+    notifyListeners();
+    if (expenseAlerts) {
+      watchInbox();
+      await scanInbox(quiet: true);
+    }
   }
 
   Future<void> loadDemo() async {
@@ -228,7 +288,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> _refreshInsights(ApiClient api) async {
     final result = await api.insights(await _window(), DateTime.now(),
-        balancePaise: balancePaise, savingsTargetPaise: savingsTargetPaise);
+        balancePaise: manualBalancePaise ?? await repo.knownBalance(),
+        savingsTargetPaise: savingsTargetPaise);
     await repo.cache('insights', result);
     insights = result;
     insightsAt = DateTime.now();
@@ -251,6 +312,20 @@ class AppState extends ChangeNotifier {
     final api = _api;
     if (api == null) return 'Fill in all three server fields first.';
     return await api.health() ? 'Connected' : 'Could not reach the server or the certificate did not match.';
+  }
+
+  Future<Map<String, dynamic>> simulateSpending(
+      List<Map<String, Object?>> changes) async {
+    final api = _api;
+    if (api == null) {
+      throw ApiException('server_required', 'Connect to the FinSight server in Settings.');
+    }
+    final window = await _window();
+    if (window.isEmpty) {
+      throw ApiException('history_required', 'Import transactions or load demo data first.');
+    }
+    return api.whatIf(window, DateTime.now(), changes,
+        balancePaise: balancePaise, savingsTargetPaise: savingsTargetPaise);
   }
 
   Future<void> ask(String question) async {
@@ -397,6 +472,31 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> saveBudgets({required int monthly, required int food}) async {
+    await repo.setSetting('monthly_budget', '$monthly');
+    await repo.setSetting('food_budget', '$food');
+    monthlyBudgetPaise = monthly;
+    foodBudgetPaise = food;
+    notifyListeners();
+  }
+
+  Future<void> markExpenseExpected(String id) async {
+    expectedExpenses.add(id);
+    await repo.setSetting('expected_expenses', expectedExpenses.join(','));
+    notifyListeners();
+  }
+
+  Future<Map<String, int>> _subscriptionUses() async {
+    final json = await repo.cached('subscription_uses');
+    return json == null ? {} : Map<String, int>.from(json.$1);
+  }
+
+  Future<void> saveSubscriptionUses(String merchant, int uses) async {
+    monthlySubscriptionUses[merchant] = uses;
+    await repo.cache('subscription_uses', monthlySubscriptionUses);
+    notifyListeners();
+  }
+
   Future<void> setAssistantProvider(String p) async {
     await repo.setSetting('assistant_provider', p);
     assistantProvider = p;
@@ -406,6 +506,8 @@ class AppState extends ChangeNotifier {
   Future<void> deleteEverything() async {
     _debounce?.cancel();
     _debounce = null;
+    await inbox?.setExpenseAlerts(false);
+    _pendingInboxScan = false;
     await repo.wipe();
     await _inboxWatch?.cancel();
     _inboxWatch = null;
@@ -416,6 +518,11 @@ class AppState extends ChangeNotifier {
     manualBalancePaise = null;
     savingsTargetPaise = 0;
     assistantProvider = 'auto';
+    monthlyBudgetPaise = 0;
+    foodBudgetPaise = 0;
+    expectedExpenses.clear();
+    monthlySubscriptionUses.clear();
+    expenseAlerts = false;
     insights = null;
     insightsAt = null;
     chat.clear();

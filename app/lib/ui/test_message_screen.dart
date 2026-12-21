@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../ingestion/sms_parser.dart';
 import '../state/app_state.dart';
+
+Future<void> openSmsSimulator(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (context) => Dialog(child: ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 520),
+    child: const TestMessageScreen(),
+  )),
+);
 
 /// Processes a bank message picked or pasted here exactly as if it had just
 /// arrived by SMS: same parser, rules and duplicate check. For demos and for
@@ -43,7 +52,12 @@ class _TestMessageScreenState extends State<TestMessageScreen> {
 
   Future<void> _process() async {
     setState(() => _working = true);
-    final result = await context.read<AppState>().simulateSms(_sender.text, _body.text);
+    String result;
+    try {
+      result = await context.read<AppState>().simulateSms(_sender.text, _body.text);
+    } catch (_) {
+      result = 'Could not process this message. Try again.';
+    }
     if (!mounted) return;
     setState(() {
       _result = result;
@@ -62,40 +76,62 @@ class _TestMessageScreenState extends State<TestMessageScreen> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Test with a bank message')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text('The message goes through the same steps as a real SMS. Nothing is added to the '
-            'phone\'s SMS inbox.', style: t.bodyMedium),
+    final parsed = context.read<AppState>().pipeline.parser.parse(_sender.text, _body.text);
+    final transaction = parsed.outcome == Outcome.transaction;
+    Widget step(String label, bool done) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(children: [
+        Icon(done ? Icons.check_circle_outline : Icons.radio_button_unchecked,
+            size: 20, color: done ? Theme.of(context).colorScheme.primary : null),
+        const SizedBox(width: 8),
+        Expanded(child: Text(label)),
+      ]),
+    );
+    return SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('Simulate transaction SMS', style: t.headlineSmall),
         const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        Wrap(spacing: 8, runSpacing: 4, children: [
           for (final s in _samples)
-            ActionChip(label: Text(s.$1), onPressed: () => setState(() => _use(s))),
+            ActionChip(label: Text(s.$1), onPressed: _working ? null : () => setState(() => _use(s))),
         ]),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         TextField(
           controller: _sender,
+          enabled: !_working,
+          onChanged: (_) => setState(() => _result = null),
           decoration: const InputDecoration(labelText: 'Sender', border: OutlineInputBorder()),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _body,
-          minLines: 4,
-          maxLines: 8,
-          decoration: const InputDecoration(labelText: 'Message', border: OutlineInputBorder()),
+          enabled: !_working,
+          onChanged: (_) => setState(() => _result = null),
+          minLines: 3,
+          maxLines: 6,
+          decoration: const InputDecoration(labelText: 'Bank message', border: OutlineInputBorder()),
         ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: _working ? null : _process,
-          child: const Text('Process as if it just arrived'),
-        ),
+        const SizedBox(height: 16),
+        step('Financial message detected', transaction || parsed.outcome == Outcome.balance),
+        step('Amount and merchant extracted', transaction && parsed.amountPaise != null &&
+            (parsed.merchantRaw?.isNotEmpty ?? false)),
+        step('Transaction direction identified', transaction && parsed.direction != null),
+        step('Ledger updated', _result?.startsWith('Debited') == true || _result?.startsWith('Credited') == true),
         if (_result != null) ...[
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(padding: const EdgeInsets.all(16), child: Text(_result!, style: t.bodyLarge)),
-          ),
+          const SizedBox(height: 8),
+          Text(_result!, style: t.bodyLarge),
         ],
-      ]),
-    );
+        const SizedBox(height: 12),
+        Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
+          TextButton(onPressed: _working ? null : () => Navigator.pop(context), child: const Text('Close')),
+          FilledButton(
+            onPressed: _working || _sender.text.trim().isEmpty || _body.text.trim().isEmpty ? null : _process,
+            child: Text(_working ? 'Processing…' : 'Process transaction'),
+          ),
+        ]),
+      ],
+    ));
   }
 }

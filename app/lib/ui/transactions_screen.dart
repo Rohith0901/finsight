@@ -9,6 +9,7 @@ import '../state/app_state.dart';
 import 'category_picker.dart';
 import 'review_screen.dart';
 import 'theme.dart';
+import 'test_message_screen.dart';
 
 class TransactionsScreen extends StatelessWidget {
   const TransactionsScreen({super.key});
@@ -18,24 +19,18 @@ class TransactionsScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final txns = state.transactions;
     final text = Theme.of(context).textTheme;
-    if (txns.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(
-            state.hasSmsPermission
-                ? 'No bank transactions yet. Pull down on Overview after your next payment.'
-                : 'No transactions yet. Allow SMS access or load demo data in Settings.',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      );
-    }
     return DefaultTabController(
       length: 2,
       child: Column(
         children: [
-          const TabBar(tabs: [Tab(text: 'Transactions'), Tab(text: 'Monthly')]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+            child: Row(children: [
+              Expanded(child: Text('Transactions', style: text.headlineSmall)),
+              FilledButton(onPressed: () => openSmsSimulator(context), child: const Text('Process SMS')),
+            ]),
+          ),
+          const TabBar(tabs: [Tab(text: 'Ledger'), Tab(text: 'Monthly')]),
           Expanded(
             child: TabBarView(
               children: [
@@ -45,6 +40,9 @@ class TransactionsScreen extends StatelessWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
                       const Padding(padding: EdgeInsets.fromLTRB(12, 8, 12, 0), child: ReviewBanner()),
+                      if (txns.isEmpty)
+                        const Padding(padding: EdgeInsets.all(24), child: Text(
+                            'No transactions yet. Allow SMS access or load demo data in Settings.')),
                       ..._datedTransactions(context, txns, state.dailyTotals),
                     ],
                   ),
@@ -112,7 +110,10 @@ Iterable<Widget> _datedTransactions(
         ]),
       );
     }
-    yield TransactionTile(txn: txn);
+    yield Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+      child: Card(child: TransactionTile(txn: txn)),
+    );
   }
 }
 
@@ -309,18 +310,20 @@ class TransactionTile extends StatelessWidget {
             };
     final amount = '${txn.isDebit ? '-' : '+'}${rupees(txn.amountPaise, decimals: true)}';
     return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: colorFor(category).withValues(alpha: 0.18),
-        child: Icon(iconFor(category), color: colorFor(category)),
+      leading: Container(
+        width: 40, height: 40,
+        decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(12)),
+        child: Icon(iconFor(category), color: scheme.onPrimaryContainer, size: 20),
       ),
       title: Text(txn.payeeLabel,
           maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(txn.isSelfTransfer ? 'Between your own accounts' : label),
-      trailing: Text(amount,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: txn.isDebit ? scheme.onSurface : Colors.green.shade700,
-          )),
+      trailing: Column(mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text(amount, style: TextStyle(fontWeight: FontWeight.w700,
+            color: txn.isDebit ? scheme.onSurface : scheme.primary)),
+        Text(txn.mode.toUpperCase(), style: Theme.of(context).textTheme.labelSmall),
+      ]),
       onTap: () => showModalBottomSheet<void>(
         context: context,
         showDragHandle: true,

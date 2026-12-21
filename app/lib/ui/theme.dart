@@ -1,13 +1,36 @@
 import 'package:flutter/material.dart';
 
-const _seed = Color(0xFF0F766E); // deep teal
+const _seed = Color(0xFF1D6E58);
+const dashboardInk = Color(0xFF172521);
+const dashboardMint = Color(0xFFBDE9D7);
 
 ThemeData buildTheme(Brightness brightness) {
-  final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: brightness);
-  return ThemeData(
-    colorScheme: scheme,
-    useMaterial3: true,
-    cardTheme: const CardThemeData(margin: EdgeInsets.zero),
+  final light = brightness == Brightness.light;
+  final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: brightness).copyWith(
+    surface: light ? Colors.white : const Color(0xFF182420),
+    onSurface: light ? dashboardInk : const Color(0xFFECF6F1),
+    outlineVariant: light ? const Color(0xFFDDE3DF) : const Color(0xFF3B4B44),
+  );
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true);
+  return base.copyWith(
+    scaffoldBackgroundColor: light ? const Color(0xFFF3F4F1) : const Color(0xFF101814),
+    appBarTheme: const AppBarTheme(backgroundColor: Colors.transparent, scrolledUnderElevation: 0),
+    textTheme: base.textTheme.copyWith(
+      headlineLarge: base.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8),
+      headlineSmall: base.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+      titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+      titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+    ),
+    cardTheme: CardThemeData(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+    ),
+    navigationRailTheme: NavigationRailThemeData(backgroundColor: scheme.surface),
     listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16)),
   );
 }
