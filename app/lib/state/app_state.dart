@@ -253,6 +253,20 @@ class AppState extends ChangeNotifier {
     return await api.health() ? 'Connected' : 'Could not reach the server or the certificate did not match.';
   }
 
+  Future<Map<String, dynamic>> simulateSpending(
+      List<Map<String, Object?>> changes) async {
+    final api = _api;
+    if (api == null) {
+      throw ApiException('server_required', 'Connect to the FinSight server in Settings.');
+    }
+    final window = await _window();
+    if (window.isEmpty) {
+      throw ApiException('history_required', 'Import transactions or load demo data first.');
+    }
+    return api.whatIf(window, DateTime.now(), changes,
+        balancePaise: balancePaise, savingsTargetPaise: savingsTargetPaise);
+  }
+
   Future<void> ask(String question) async {
     final turn = ChatTurn(question);
     chat.add(turn);

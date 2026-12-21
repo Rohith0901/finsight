@@ -5,6 +5,7 @@ import '../core/money.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
 import 'transactions_screen.dart';
+import 'what_if_screen.dart';
 
 class OverviewScreen extends StatelessWidget {
   const OverviewScreen({super.key});
@@ -22,6 +23,17 @@ class OverviewScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 16),
             child: Text('Hi, ${state.userName}', style: t.headlineSmall),
           ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.tune),
+            title: const Text('What-if simulator'),
+            subtitle: const Text('See how spending changes could affect this month.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const WhatIfScreen(),
+            )),
+          ),
+        ),
         _CategoriesCard(rows: state.annualSpendingByCategory),
       ]),
     );

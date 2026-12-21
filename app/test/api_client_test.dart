@@ -54,6 +54,28 @@ void main() {
     );
   });
 
+  test('what-if sends the active balance, savings target, and selected changes', () async {
+    final changes = [
+      {'kind': 'category', 'category': 'food', 'percent_change': -20},
+      {'kind': 'cancel_recurring', 'merchant_norm': 'netflix'},
+    ];
+    final client = MockClient((req) async {
+      expect(req.url.path, '/v1/whatif');
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
+      expect(body['balance_paise'], 100000);
+      expect(body['savings_target_paise'], 20000);
+      expect(body['changes'], changes);
+      expect((body['transactions'] as List).single, sample().toApi());
+      return http.Response('{"saving_this_month_paise":5000}', 200);
+    });
+
+    final result = await ApiClient(config, client: client).whatIf(
+      [sample()], DateTime(2026, 9, 20), changes,
+      balancePaise: 100000, savingsTargetPaise: 20000,
+    );
+    expect(result['saving_this_month_paise'], 5000);
+  });
+
   test('fingerprints are normalised from any format', () {
     expect(normalizeFingerprint('AB:CD:12'), 'abcd12');
   });
